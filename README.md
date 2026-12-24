@@ -83,3 +83,11 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
   `GET /api/shelters.geojson`（約 0.14MB，資料檔隨 repo 附上）
   來源：桃園市政府「115年桃園市天然災害避難收容處所一覽表」（社會局，
   經緯度/容納人數欄位），轉為 `data/taoyuan_shelters_115.geojson`
+- **淹水潛勢圖圖層**：經濟部水利署第三代淹水潛勢圖（水利空間資訊服務平台
+  WMS 圖磚疊加，免金鑰，2022/08/15 上架）。10 種定量降雨情境可選
+  （6小時 150/250/350mm、12小時 200/300/400mm、24小時 200/350/500/650mm，
+  預設 24小時 350mm），透明度可調，附淹水深度圖例
+  （0.3-0.5／0.5-1.0／1.0-2.0／2.0-3.0／>3.0 公尺）。
+  WMS：`https://maps.wra.gov.tw/arcgis/services/WMS/GIC_WMS/MapServer/WMSServer`
+  （圖層名如 `flood_350mm_24hr`）。此為情境模擬成果，僅供防災整備參考，
+  非即時淹水預報；使用限制依「水災潛勢資料公開辦法」。

@@ -43,7 +43,33 @@
   <div class="card">
    <div class="label">圖層</div>
    <label><input type="checkbox" id="layer-villages"> 里界圖層（529 里）</label><br>
-   <label><input type="checkbox" id="layer-shelters"> 避難所圖層（405 處）</label>
+   <label><input type="checkbox" id="layer-shelters"> 避難所圖層（405 處）</label><br>
+   <label><input type="checkbox" id="layer-flood"> 淹水潛勢圖（水利署）</label>
+   <div id="flood-controls" style="display:none;margin-top:4px">
+     <select id="flood-scenario">
+       <option value="flood_150mm_6hr">6小時 150mm</option>
+       <option value="flood_250mm_6hr">6小時 250mm</option>
+       <option value="flood_350mm_6hr">6小時 350mm</option>
+       <option value="flood_200mm_12hr">12小時 200mm</option>
+       <option value="flood_300mm_12hr">12小時 300mm</option>
+       <option value="flood_400mm_12hr">12小時 400mm</option>
+       <option value="flood_200mm_24hr">24小時 200mm</option>
+       <option value="flood_350mm_24hr" selected>24小時 350mm</option>
+       <option value="flood_500mm_24hr">24小時 500mm</option>
+       <option value="flood_650mm_24hr">24小時 650mm</option>
+     </select>
+     <div class="label">透明度 <span id="flood-op-val">0.6</span></div>
+     <input type="range" id="flood-opacity" min="0.1" max="1" step="0.05" value="0.6">
+     <div class="label">可能淹水深度</div>
+     <div style="font-size:12px;line-height:1.7">
+       <span style="background:#fef604;padding:0 8px;border:1px solid #999"></span> 0.3-0.5公尺<br>
+       <span style="background:#febf08;padding:0 8px;border:1px solid #999"></span> 0.5-1.0公尺<br>
+       <span style="background:#fb7800;padding:0 8px;border:1px solid #999"></span> 1.0-2.0公尺<br>
+       <span style="background:#fc0200;padding:0 8px;border:1px solid #999"></span> 2.0-3.0公尺<br>
+       <span style="background:#b10203;padding:0 8px;border:1px solid #999"></span> &gt;3.0公尺
+     </div>
+     <div class="label">來源：經濟部水利署第三代淹水潛勢圖（2022/08/15上架，定量降雨情境模擬，僅供防災整備參考，非即時淹水預報）</div>
+   </div>
    <div class="label" id="layer-msg"></div>
   </div>
   <div class="card">
@@ -225,6 +251,31 @@ document.getElementById('layer-shelters').onchange=async e=>{
     }
     shelterLayer.addTo(map);
   }else if(shelterLayer){map.removeLayer(shelterLayer);}
+};
+
+// 淹水潛勢圖圖層（水利署 WMS，勾選才載入）
+let floodLayer=null;
+function makeFloodLayer(){
+  return L.tileLayer.wms('https://maps.wra.gov.tw/arcgis/services/WMS/GIC_WMS/MapServer/WMSServer',{
+    layers:document.getElementById('flood-scenario').value,
+    format:'image/png',transparent:true,version:'1.1.1',
+    opacity:parseFloat(document.getElementById('flood-opacity').value),
+    attribution:'經濟部水利署第三代淹水潛勢圖'});
+}
+document.getElementById('layer-flood').onchange=e=>{
+  document.getElementById('flood-controls').style.display=e.target.checked?'block':'none';
+  if(e.target.checked){
+    if(!floodLayer)floodLayer=makeFloodLayer();
+    floodLayer.addTo(map);
+  }else if(floodLayer){map.removeLayer(floodLayer);}
+};
+document.getElementById('flood-scenario').onchange=()=>{
+  if(floodLayer){const on=map.hasLayer(floodLayer);map.removeLayer(floodLayer);
+    floodLayer=makeFloodLayer();if(on)floodLayer.addTo(map);}
+};
+document.getElementById('flood-opacity').oninput=e=>{
+  document.getElementById('flood-op-val').textContent=e.target.value;
+  if(floodLayer)floodLayer.setOpacity(parseFloat(e.target.value));
 };
 </script>
 </body>
