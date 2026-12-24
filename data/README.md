@@ -11,3 +11,6 @@
    - 村里界圖：國土測繪中心村里界圖（data.gov.tw 資料集 7438，SHP 轉 GeoJSON，WGS84）
    - 人口：內政部戶政司村里人口 API（ODRP014），以村里代碼 join
    - GeoJSON properties 需含 `P_CNT`（人口）、`H_CNT`（戶數）、`TOWNNAME`、`VILLNAME`
+3. `taoyuan_shelters_115.geojson`（隨 repo 附上，約 140KB）
+   - 來源：桃園市政府「115年桃園市天然災害避難收容處所一覽表」（共 405 處，社會局）
+   - 含經緯度、容納人數（室內/室外）、適用災害；缺檔時避難所圖層回空集合，不影響其他功能

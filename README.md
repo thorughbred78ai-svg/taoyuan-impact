@@ -49,6 +49,8 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
 | POST | `/households/polygon`、`/population/polygon`、`/area/polygon` | JSON `{"wkt_polygon":"POLYGON((lon lat,...))","overlap_ratio":0.2}` |
 | POST | `/households/point`、`/population/point`、`/area/point` | JSON `{"longitude":121.3009,"latitude":24.9936,"radius":500,"overlap_ratio":0.2}` |
 | GET | `/api/rain-impact?threshold=20` | 未來1小時 >門檻 mm 區域 GeoJSON + 面積/門牌/人口/里別/最大雨量/預報時間 |
+| GET | `/api/villages.geojson` | 里界圖層（529 里，properties: district/village/population/households） |
+| GET | `/api/shelters.geojson` | 避難所圖層（405 處，properties: name/address/capacity/disaster_types） |
 
 ## 資料來源
 
@@ -69,3 +71,15 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
 概念源自臺南市政府公共程式「災害影響評估平台」
 （[tainancity/tainanthon2024-water-resource-map-application](https://github.com/tainancity/tainanthon2024-water-resource-map-application)，MIT），
 本專案以 Rust 重新實作並換用桃園資料、新增降雨預報串接。
+
+## 圖層
+
+地圖頁右側「圖層」勾選載入（預設關閉）：
+
+- **里界圖層**：529 里界線，點擊顯示區里名、人口、戶數。
+  `GET /api/villages.geojson`（座標簡化約 15m，約 0.46MB）
+- **避難所圖層**：405 處天然災害避難收容處所標記，點擊顯示名稱、地址、
+  容納人數（室內/室外）、適用災害。
+  `GET /api/shelters.geojson`（約 0.14MB，資料檔隨 repo 附上）
+  來源：桃園市政府「115年桃園市天然災害避難收容處所一覽表」（社會局，
+  經緯度/容納人數欄位），轉為 `data/taoyuan_shelters_115.geojson`

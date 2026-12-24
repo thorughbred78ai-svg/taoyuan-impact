@@ -2,7 +2,7 @@
 // 門牌點/村里多邊形啟動時載入記憶體；人口 overlap 語意與舊 PostGIS 版相同：
 // 村里與查詢範圍交集面積比 >= overlap_ratio 時，整里人口計入。
 // 交集面積：查詢多邊形耳切三角化後，以凸三角形逐一 Sutherland–Hodgman 裁剪村里環，面積加總（精確，非柵格近似）。
-use axum::{extract::{Query, State}, http::StatusCode, response::{Html, Json}, routing::{get, post}, Router};
+use axum::{extract::{Query, State}, http::{header, StatusCode}, response::{Html, IntoResponse, Json}, routing::{get, post}, Router};
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -137,13 +137,45 @@ fn twd97_to_wgs84(x: f64, y: f64) -> Pt {
     (lon.to_degrees(), lat.to_degrees())
 }
 
-struct Village { town: String, name: String, pop: i64, ring: Vec<Pt>, bbox: [f64;4], area: f64 }
+struct Village { town: String, name: String, pop: i64, households: i64, ring: Vec<Pt>, bbox: [f64;4], area: f64 }
 
 struct App {
     points: Vec<Pt>,
     grid: HashMap<(i32,i32), Vec<u32>>, // 0.01 度格桶
     villages: Vec<Village>,
+    villages_geojson: String, // 里界圖層（簡化座標，啟動時預建）
+    shelters_geojson: String, // 避難所圖層（檔案不存在時為空 FeatureCollection）
+    shelters: usize,
 }
+
+// Douglas-Peucker 簡化（容差單位：度），供里界圖層控制檔案大小
+fn simplify(ring: &[Pt], tol: f64) -> Vec<Pt> {
+    if ring.len() < 3 { return ring.to_vec(); }
+    fn perp(p: Pt, a: Pt, b: Pt) -> f64 {
+        let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+        let len = (dx * dx + dy * dy).sqrt();
+        if len == 0.0 { return ((p.0-a.0).powi(2) + (p.1-a.1).powi(2)).sqrt(); }
+        ((p.0 - a.0) * dy - (p.1 - a.1) * dx).abs() / len
+    }
+    fn rec(pts: &[Pt], tol: f64, keep: &mut [bool], lo: usize, hi: usize) {
+        if hi <= lo + 1 { return; }
+        let (mut dmax, mut idx) = (0.0, lo);
+        for i in lo + 1..hi {
+            let d = perp(pts[i], pts[lo], pts[hi]);
+            if d > dmax { dmax = d; idx = i; }
+        }
+        if dmax > tol {
+            keep[idx] = true;
+            rec(pts, tol, keep, lo, idx);
+            rec(pts, tol, keep, idx, hi);
+        }
+    }
+    let mut keep = vec![false; ring.len()];
+    keep[0] = true; keep[ring.len() - 1] = true;
+    rec(ring, tol, &mut keep, 0, ring.len() - 1);
+    ring.iter().zip(&keep).filter(|(_, k)| **k).map(|(p, _)| *p).collect()
+}
+fn round5(v: f64) -> f64 { (v * 100000.0).round() / 100000.0 }
 impl App {
     fn points_in_bbox(&self, b: [f64;4]) -> impl Iterator<Item = Pt> + '_ {
         let (x0, y0) = ((b[0]*100.0).floor() as i32, (b[1]*100.0).floor() as i32);
@@ -217,6 +249,7 @@ fn load_app() -> App {
     for f in gj["features"].as_array().cloned().unwrap_or_default() {
         let props = &f["properties"];
         let pop = props["P_CNT"].as_i64().unwrap_or(0);
+        let households = props["H_CNT"].as_i64().unwrap_or(0);
         let town = props["TOWNNAME"].as_str().unwrap_or("").to_string();
         let name = props["VILLNAME"].as_str().unwrap_or("").to_string();
         if let Some(rings) = f["geometry"]["coordinates"].as_array() {
@@ -226,13 +259,33 @@ fn load_app() -> App {
                 }).collect();
                 if ring.len() >= 3 {
                     let area = area_m2(&ring);
-                    villages.push(Village { town, name, pop, bbox: bbox(&ring), ring, area });
+                    villages.push(Village { town, name, pop, households, bbox: bbox(&ring), ring, area });
                 }
             }
         }
     }
-    eprintln!("loaded {} address points, {} villages", points.len(), villages.len());
-    App { points, grid, villages }
+    // 里界圖層 GeoJSON：座標簡化（容差約 0.00015 度 ≈ 15m）+ 5 位小數
+    let vfeatures: Vec<_> = villages.iter().map(|v| {
+        let mut ring = simplify(&v.ring, 0.00015);
+        if ring.len() < 4 { ring = v.ring.clone(); }
+        if ring.first() != ring.last() { if let Some(f) = ring.first().cloned() { ring.push(f); } }
+        let coords: Vec<_> = ring.iter().map(|p| serde_json::json!([round5(p.0), round5(p.1)])).collect();
+        serde_json::json!({"type":"Feature",
+            "properties":{"district":v.town,"village":v.name,"population":v.pop,"households":v.households},
+            "geometry":{"type":"Polygon","coordinates":[coords]}})
+    }).collect();
+    let villages_geojson = serde_json::json!({"type":"FeatureCollection","features":vfeatures}).to_string();
+    // 避難所圖層（選用檔案，不存在時回空集合不影響其他功能）
+    let (shelters_geojson, shelters) = match std::fs::read_to_string(format!("{data_dir}/taoyuan_shelters_115.geojson")) {
+        Ok(text) => {
+            let n = serde_json::from_str::<serde_json::Value>(&text).ok()
+                .and_then(|d| d["features"].as_array().map(|a| a.len())).unwrap_or(0);
+            (text, n)
+        }
+        Err(_) => ("{\"type\":\"FeatureCollection\",\"features\":[]}".to_string(), 0),
+    };
+    eprintln!("loaded {} address points, {} villages, {} shelters", points.len(), villages.len(), shelters);
+    App { points, grid, villages, villages_geojson, shelters_geojson, shelters }
 }
 
 #[derive(Deserialize)]
@@ -336,8 +389,14 @@ async fn rain_impact(State(app): State<Arc<App>>, Query(q): Query<RainQuery>) ->
 }
 
 async fn index() -> Html<&'static str> { Html(include_str!("index.html")) }
+async fn villages_geojson(State(app): State<Arc<App>>) -> impl IntoResponse {
+    ([(header::CONTENT_TYPE, "application/geo+json")], app.villages_geojson.clone())
+}
+async fn shelters_geojson(State(app): State<Arc<App>>) -> impl IntoResponse {
+    ([(header::CONTENT_TYPE, "application/geo+json")], app.shelters_geojson.clone())
+}
 async fn health(State(app): State<Arc<App>>) -> Json<serde_json::Value> {
-    Json(serde_json::json!({"status":"ok","address_points":app.points.len(),"villages":app.villages.len()}))
+    Json(serde_json::json!({"status":"ok","address_points":app.points.len(),"villages":app.villages.len(),"shelters":app.shelters}))
 }
 
 #[tokio::main]
@@ -354,6 +413,8 @@ async fn main() {
         .route("/population/polygon", post(population_polygon))
         .route("/area/polygon", post(area_polygon))
         .route("/api/rain-impact", get(rain_impact))
+        .route("/api/villages.geojson", get(villages_geojson))
+        .route("/api/shelters.geojson", get(shelters_geojson))
         .with_state(app);
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await.expect("bind");
     eprintln!("taoyuan-impact listening 127.0.0.1:{port}");
