@@ -47,6 +47,12 @@
    <div class="label" id="cons-info">保全地區、防汛熱點、近三年重大淹水地區、抽水機預佈；點選結果地圖定位</div>
    <div id="cons-results" style="max-height:300px;overflow:auto"></div>
    <div id="cons-detail" style="font-size:14px;line-height:1.6"></div>
+   <div class="label" style="margin-top:10px">疏散避難圖查詢（附錄7：12區＋12里簡介圖）</div>
+   <input type="search" id="evac-q" placeholder="輸入區/里，如：大園、後厝里、觀音"
+     style="width:100%;padding:8px;font-size:15px;box-sizing:border-box">
+   <div class="label" id="evac-info">點選預覽圖檔，可下載 PNG</div>
+   <div id="evac-results" style="max-height:220px;overflow:auto"></div>
+   <div id="evac-preview"></div>
   </div>
   <div class="card">
    <div class="label">圖層</div>
@@ -61,8 +67,9 @@
    </div><br>
    <label><input type="checkbox" id="layer-cons-hotspots"> 防汛熱點（高積淹水潛勢區）</label><br>
    <label><input type="checkbox" id="layer-cons-flood"> 近三年重大淹水地區</label><br>
-   <label><input type="checkbox" id="layer-cons-pumps"> 移動式抽水機預佈地點</label>
-   <div class="label">保全計畫點位以門牌/路口/街道比對定位（popup 註明定位方式），無法定位者僅查詢呈現</div>
+   <label><input type="checkbox" id="layer-cons-pumps"> 移動式抽水機預佈地點</label><br>
+   <label><input type="checkbox" id="layer-cons-water"> 水位站及警戒水位（附錄11，111站）</label>
+   <div class="label">保全計畫點位以門牌/路口/街道比對定位（popup 註明定位方式），無法定位者僅查詢呈現；水位站座標為附錄11表內 LON/LAT</div>
    <label><input type="checkbox" id="layer-villages"> 里界圖層（529 里）</label><br>
    <label><input type="checkbox" id="layer-shelters"> 避難所圖層（405 處）</label><br>
    <label><input type="checkbox" id="layer-resources"> 救災資源點位</label>
@@ -513,7 +520,7 @@ document.getElementById('layer-cwawarn').onchange=async e=>{
 
 // 水災保全計畫圖層（表2-1里界著色/附錄3熱點/附錄2淹水地區/表3-1抽水機預佈，勾選才載入）
 const LOCATE_LABEL={shelter:'避難所座標',facility:'設施座標',address:'門牌比對','address-lane':'巷口門牌比對',
-  intersection:'路口近似',street:'街道中位點近似',village:'里界中心近似',none:'無法定位'};
+  intersection:'路口近似',street:'街道中位點近似',village:'里界中心近似',none:'無法定位','plan-table':'計畫表內座標'};
 const consPeopleColor=n=>n<=5?'#fee8c8':n<=20?'#fdbb84':n<=50?'#fc8d59':n<=100?'#e34a33':'#b30000';
 const consLayers={};
 const CONS_LAYER_DEF={
@@ -526,6 +533,10 @@ const CONS_LAYER_DEF={
   flood:{color:'#6c3483',radius:7,
     popup:p=>'<b>重大淹水地區｜'+esc(p.district)+esc(p.location)+'</b><br>致災原因：'+esc(p.cause||'—')+
       '<br>解決對策：'+esc(p.countermeasure)+'<br>定位：'+(LOCATE_LABEL[p.locate_method]||esc(p.locate_method))},
+  'water-stations':{color:'#2471a3',radius:7,
+    popup:p=>'<b>水位站｜'+esc(p.name)+'</b><br>'+(p.river?'水系：'+esc(p.river)+'<br>':'')+
+      '位置：'+esc(p.district)+'<br>一級警戒水位：'+p.level1+' 公尺<br>二級警戒水位：'+p.level2+' 公尺'+
+      '<br>定位：'+(LOCATE_LABEL[p.locate_method]||esc(p.locate_method))},
   pumps:{color:'#148f77',radius:8,
     popup:p=>'<b>抽水機預佈｜'+esc(p.location)+'</b><br>保全地區：'+esc(p.area_text)+'<br>尺寸/數量：'+esc(p.size)+
       '<br>定位：'+(LOCATE_LABEL[p.locate_method]||esc(p.locate_method))}};
@@ -547,7 +558,8 @@ async function toggleConsLayer(name,checked){
   if(name==='villages')consLayers[name].bringToBack();
 }
 [['layer-cons-villages','villages'],['layer-cons-hotspots','hotspots'],
- ['layer-cons-flood','flood'],['layer-cons-pumps','pumps']].forEach(([id,name])=>{
+ ['layer-cons-flood','flood'],['layer-cons-pumps','pumps'],
+ ['layer-cons-water','water-stations']].forEach(([id,name])=>{
   document.getElementById(id).onchange=async e=>{
     if(name==='villages')
       document.getElementById('cons-villages-controls').style.display=e.target.checked?'block':'none';
@@ -604,6 +616,38 @@ async function consSearch(){
 document.getElementById('cons-q').addEventListener('input',()=>{
   clearTimeout(consTimer);consTimer=setTimeout(consSearch,250);
 });
+
+// 疏散避難圖查詢（附錄7，點選預覽+下載 PNG）
+let evacTimer=null;
+async function evacSearch(){
+  const q=document.getElementById('evac-q').value.trim();
+  const info=document.getElementById('evac-info');
+  const box=document.getElementById('evac-results');
+  try{
+    const r=await fetch('/api/evac-maps?q='+encodeURIComponent(q))
+      .then(x=>{if(!x.ok)throw new Error('HTTP '+x.status);return x.json();});
+    info.textContent=q?('「'+q+'」共 '+r.total+' 張'):'共 '+r.total+' 張（12區＋12里），點選預覽';
+    box.innerHTML='';
+    r.maps.forEach(m=>{
+      const b=document.createElement('button');
+      b.style.cssText='display:block;width:100%;text-align:left;margin:2px 0';
+      b.textContent='['+(m.level==='village'?'里':'區')+'] '+m.title.replace('桃園市','')+'疏散避難圖（計畫第'+(m.page-4)+'頁）';
+      b.onclick=()=>{
+        document.getElementById('evac-preview').innerHTML=
+          '<div class="label" style="margin-top:6px">'+esc(m.title)+'疏散避難圖</div>'+
+          '<a href="'+m.url+'" target="_blank"><img src="'+m.url+'" alt="'+esc(m.title)+
+          '" style="width:100%;border:1px solid #ccc"></a>'+
+          '<a href="'+m.download_url+'"><button style="width:100%">下載圖檔 PNG（'+
+          esc(m.file)+'）</button></a>';
+      };
+      box.appendChild(b);
+    });
+  }catch(err){info.textContent='避難圖查詢失敗：'+err;}
+}
+document.getElementById('evac-q').addEventListener('input',()=>{
+  clearTimeout(evacTimer);evacTimer=setTimeout(evacSearch,250);
+});
+evacSearch();
 </script>
 </body>
 </html>

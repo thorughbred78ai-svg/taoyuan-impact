@@ -13,7 +13,9 @@
 - 未來1小時降雨影響：門檻 10/20/30/50mm 可選，預報格點上圖並自動計算影響範圍
 - 水災保全計畫查詢：桃園市水災危險潛勢地區保全計畫（115年4月版）關鍵字快速查詢
   （區/里/避難處所/防汛熱點/重大淹水地區/抽水機預佈），點選地圖定位；
-  保全里界依保全人數著色、防汛熱點/淹水地區/抽水機預佈點位圖層
+  保全里界依保全人數著色、防汛熱點/淹水地區/抽水機預佈點位圖層；
+  附錄7 疏散避難圖單獨查詢/預覽/下載 PNG（12區＋12里簡介圖共 24 張）；
+  附錄11 水位站及警戒水位圖層（111 站，一/二級警戒水位）
 - 啟動載入桃園門牌約 111 萬點（TWD97→WGS84 自行反算）+ 529 村里人口，
   grid bucket 空間索引，常駐記憶體約 71MB，取代原 Docker 三容器
   （Dash/FastAPI/PostGIS 約 223MiB）
@@ -56,7 +58,10 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
 | GET | `/api/shelters.geojson` | 避難所圖層（405 處，properties: name/address/capacity/disaster_types） |
 | GET | `/api/resources.geojson?category=fire\|police\|hospital\|welfare\|gate` | 救災資源點位（814 筆，省略 category 回全部，附 counts；properties: category/name/address/phone/extra） |
 | GET | `/api/conservation/search?q=大園&limit=50` | 保全計畫關鍵字查詢（保全地區/防汛熱點/重大淹水/抽水機預佈，空白分隔多關鍵字 AND；含定位座標與 locate_method，無法定位者 lon/lat 為 null） |
-| GET | `/api/conservation/layers.geojson?layer=villages\|hotspots\|flood\|pumps` | 保全計畫圖層（保全里界著色/防汛熱點/重大淹水地區/抽水機預佈點位） |
+| GET | `/api/conservation/layers.geojson?layer=villages\|hotspots\|flood\|pumps\|water-stations` | 保全計畫圖層（保全里界著色/防汛熱點/重大淹水地區/抽水機預佈/附錄11水位站點位） |
+| GET | `/api/evac-maps?q=大園` | 附錄7 疏散避難圖清單（24 張：12區＋12里；q 區/里關鍵字，空白分隔 AND） |
+| GET | `/api/evac-maps/{id}.png` | 疏散避難圖圖檔 PNG（id 見清單；`?download=1` 附件下載，中文檔名） |
+| GET | `/api/water-stations.geojson` | 附錄11 水災應變水位站（111 站，properties: name/river/district/level1/level2） |
 | GET | `/api/alerts.geojson` | NCDR 即時示警範圍（桃園降雨/颱風相關，快取10分鐘） |
 | GET | `/api/radar.png` | CWA 雷達回波透明圖層 O-A0058-005，服務端 Mercator 校正（快取5分鐘） |
 | GET | `/api/pop.geojson?range=3d\|week` | CWA 鄉鎮降雨機率（13區，F-D0047-005/007，快取30分鐘） |
@@ -71,8 +76,10 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
   天氣警特報 W-C0033-001/002（需授權碼，經環境變數注入）
 - 保全計畫：桃園市政府「桃園市水災危險潛勢地區保全計畫」（中華民國115年4月版，
   經濟部水利署防災資訊服務網 https://fhy.wra.gov.tw/disaster/Uploads/Download/%E6%B0%B4%E7%81%BD%E4%BF%9D%E5%85%A8%E8%A8%88%E7%95%AB/%E6%A1%83%E5%9C%92%E5%B8%82%E6%B0%B4%E7%81%BD%E4%BF%9D%E5%85%A8%E8%A8%88%E7%95%AB.pdf ）；
-  表2-1/表3-1/附錄2/附錄3 結構化擷取為 `data/taoyuan_conservation.json`
+  表2-1/表3-1/附錄2/附錄3/附錄7/附錄11 結構化擷取為 `data/taoyuan_conservation.json`
   （`data/build_conservation.py` 可重建，PDF 原檔不入 repo）。
+  附錄7 疏散避難圖擷取 PNG 存 `data/evac-maps/`（約 23MB，不入 repo，
+  重跑建置腳本即重新擷取）；附錄11 水位站座標為表內 LON/LAT。
   里長姓名、聯絡電話、抽水機保管人與電話等個人資料於解析時直接丟棄，未存入資料檔
 - 資料檔取得與放置方式見 `data/README.md`
 
@@ -167,6 +174,20 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
   移動式抽水機預佈地點（表3-1 共 14 處，僅預佈位置與尺寸/數量）。
   點位以避難所/設施座標、門牌比對、路口近似、街道中位點或里界中心定位
   （popup 註明定位方式），無法定位者僅查詢呈現並註明。
-  `GET /api/conservation/layers.geojson?layer=villages|hotspots|flood|pumps`。
+  `GET /api/conservation/layers.geojson?layer=villages|hotspots|flood|pumps|water-stations`。
   來源：桃園市政府「桃園市水災危險潛勢地區保全計畫」115年4月版（連結見資料來源）；
   個人資料（里長姓名/聯絡電話/保管人電話）未擷取、未呈現。
+
+- **疏散避難圖查詢與下載（附錄7）**：查詢卡片下方「疏散避難圖查詢」輸入區/里
+  （如大園、後厝里）即時列出符合圖檔，點選預覽並可下載 PNG。
+  計畫附錄7 收錄鄉鎮市級 12 區疏散避難圖（復興區未收錄）與各轄區各里
+  簡介圖 12 里（每區 1 里：大智里/後厝里/崁津部落/興平里/北勢里/大林里/
+  後湖里/水美里/楓樹里/新莊里/上華里/觀音里），共 24 張，200dpi 擷取含標題。
+  `GET /api/evac-maps?q=` 清單、`GET /api/evac-maps/{id}.png?download=1` 下載；
+  圖檔存 `data/evac-maps/` 不入 repo，重跑 `data/build_conservation.py` 重新擷取。
+
+- **水位站及警戒水位圖層（附錄11）**：圖層勾選「水位站及警戒水位」顯示
+  111 站（水務局水災應變水位站，座標為表內 LON/LAT，定位率 100%），
+  點擊顯示站名/水系/位置/一級與二級警戒水位（公尺）。
+  `GET /api/water-stations.geojson`（或 layers.geojson?layer=water-stations）。
+  註：警戒水位為計畫表定值，非即時水位；部分站水系欄原表空白。

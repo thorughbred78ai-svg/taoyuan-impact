@@ -2,7 +2,7 @@
 // 門牌點/村里多邊形啟動時載入記憶體；人口 overlap 語意與舊 PostGIS 版相同：
 // 村里與查詢範圍交集面積比 >= overlap_ratio 時，整里人口計入。
 // 交集面積：查詢多邊形耳切三角化後，以凸三角形逐一 Sutherland–Hodgman 裁剪村里環，面積加總（精確，非柵格近似）。
-use axum::{extract::{Query, State}, http::{header, StatusCode}, response::{Html, IntoResponse, Json}, routing::{get, post}, Router};
+use axum::{extract::{Path, Query, State}, http::{header, StatusCode}, response::{Html, IntoResponse, Json}, routing::{get, post}, Router};
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -149,7 +149,8 @@ struct App {
     shelters: usize,
     resources: Vec<serde_json::Value>, // 救災資源點位 features（檔案不存在時為空）
     conservation: serde_json::Value, // 水災保全計畫結構化資料（檔案不存在時為空物件）
-    conservation_layers: HashMap<String, String>, // 保全圖層 GeoJSON（villages/hotspots/flood/pumps，啟動時預建）
+    conservation_layers: HashMap<String, String>, // 保全圖層 GeoJSON（villages/hotspots/flood/pumps/water-stations，啟動時預建）
+    evac_maps_dir: String, // 附錄7 疏散避難圖 PNG 目錄（data/evac-maps，不入 repo）
     alerts_cache: Mutex<Option<(Instant, String)>>, // NCDR 示警 GeoJSON 快取 10 分鐘
     pop_cache: Mutex<Option<(Instant, String, String)>>, // CWA 鄉鎮降雨機率快取 30 分鐘（range, body）
     warn_cache: Mutex<Option<(Instant, String)>>, // CWA 警特報快取 30 分鐘
@@ -271,7 +272,8 @@ fn build_conservation_layers(villages: &[Village], cons: &serde_json::Value) -> 
         }).collect();
     layers.insert("villages".to_string(),
         serde_json::json!({"type":"FeatureCollection","features":vfeatures}).to_string());
-    for (key, field) in [("hotspots", "hotspots"), ("flood", "flood_history"), ("pumps", "pumps")] {
+    for (key, field) in [("hotspots", "hotspots"), ("flood", "flood_history"), ("pumps", "pumps"),
+                         ("water-stations", "water_stations")] {
         let features: Vec<_> = cons[field].as_array().cloned().unwrap_or_default().iter()
             .filter_map(|it| {
                 let lon = it["lon"].as_f64()?; let lat = it["lat"].as_f64()?;
@@ -362,7 +364,8 @@ fn load_app() -> App {
     let cons_counts = conservation["counts"].clone();
     eprintln!("loaded {} address points, {} villages, {} shelters, {} resources, conservation {}",
               points.len(), villages.len(), shelters, resources.len(), cons_counts);
-    App { points, grid, villages, villages_geojson, shelters_geojson, shelters, resources, conservation, conservation_layers, alerts_cache: Mutex::new(None), pop_cache: Mutex::new(None), warn_cache: Mutex::new(None), radar_cache: Mutex::new(None) }
+    let evac_maps_dir = format!("{data_dir}/evac-maps");
+    App { points, grid, villages, villages_geojson, shelters_geojson, shelters, resources, conservation, conservation_layers, evac_maps_dir, alerts_cache: Mutex::new(None), pop_cache: Mutex::new(None), warn_cache: Mutex::new(None), radar_cache: Mutex::new(None) }
 }
 
 #[derive(Deserialize)]
@@ -961,12 +964,12 @@ async fn resources_geojson(State(app): State<Arc<App>>, Query(q): Query<Resource
 }
 #[derive(Deserialize)]
 struct ConservationLayerQuery { layer: Option<String> }
-// 保全計畫圖層：?layer=villages（保全里界著色）|hotspots（防汛熱點）|flood（重大淹水地區）|pumps（抽水機預佈）
+// 保全計畫圖層：?layer=villages（保全里界著色）|hotspots（防汛熱點）|flood（重大淹水地區）|pumps（抽水機預佈）|water-stations（附錄11水位站及警戒水位）
 async fn conservation_layer(State(app): State<Arc<App>>, Query(q): Query<ConservationLayerQuery>) -> impl IntoResponse {
     let layer = q.layer.as_deref().unwrap_or("villages");
     match app.conservation_layers.get(layer) {
         Some(body) => ([(header::CONTENT_TYPE, "application/geo+json")], body.clone()).into_response(),
-        None => err("layer 須為 villages|hotspots|flood|pumps").into_response(),
+        None => err("layer 須為 villages|hotspots|flood|pumps|water-stations").into_response(),
     }
 }
 #[derive(Deserialize)]
@@ -1021,6 +1024,73 @@ async fn conservation_search(State(app): State<Arc<App>>, Query(q): Query<Conser
     Json(serde_json::json!({"query":query,"total":total,"results":results,"counts":counts,
         "source":app.conservation["source"].clone()}))
 }
+#[derive(Deserialize)]
+struct EvacMapsQuery { q: Option<String> }
+// 附錄7 疏散避難圖清單：鄉鎮市級（12區）+ 各里簡介圖（12里）；?q= 區/里關鍵字篩選（空白分隔 AND）
+async fn evac_maps_list(State(app): State<Arc<App>>, Query(q): Query<EvacMapsQuery>) -> Json<serde_json::Value> {
+    let query = q.q.unwrap_or_default();
+    let tokens: Vec<&str> = query.split_whitespace().collect();
+    let maps: Vec<_> = app.conservation["evac_maps"].as_array().cloned().unwrap_or_default()
+        .into_iter()
+        .filter(|m| {
+            let hay = format!("{}{}{}", m["district"].as_str().unwrap_or(""),
+                              m["village"].as_str().unwrap_or(""), m["title"].as_str().unwrap_or(""));
+            tokens.iter().all(|t| hay.contains(t))
+        })
+        .map(|mut m| {
+            let id = m["id"].as_str().unwrap_or("").to_string();
+            if let Some(o) = m.as_object_mut() {
+                o.insert("url".to_string(), serde_json::json!(format!("/api/evac-maps/{id}.png")));
+                o.insert("download_url".to_string(),
+                         serde_json::json!(format!("/api/evac-maps/{id}.png?download=1")));
+            }
+            m
+        }).collect();
+    Json(serde_json::json!({"query":query,"total":maps.len(),"maps":maps,
+        "source":app.conservation["source"].clone()}))
+}
+#[derive(Deserialize)]
+struct EvacMapFileQuery { download: Option<String> }
+// 附錄7 疏散避難圖圖檔：id 須在索引內（防路徑穿越），?download=1 以附件下載（中文檔名）
+async fn evac_map_file(State(app): State<Arc<App>>, Path(id): Path<String>,
+                       Query(q): Query<EvacMapFileQuery>) -> impl IntoResponse {
+    let id = id.strip_suffix(".png").unwrap_or(&id);
+    let entry = app.conservation["evac_maps"].as_array().cloned().unwrap_or_default()
+        .into_iter().find(|m| m["id"].as_str() == Some(id));
+    let Some(entry) = entry else {
+        return (StatusCode::NOT_FOUND, "evac map not found").into_response();
+    };
+    let file = entry["file"].as_str().unwrap_or("");
+    if file.contains('/') || file.contains("..") {
+        return (StatusCode::BAD_REQUEST, "invalid file").into_response();
+    }
+    match std::fs::read(format!("{}/{file}", app.evac_maps_dir)) {
+        Ok(bytes) => {
+            let mut headers = axum::http::HeaderMap::new();
+            headers.insert(header::CONTENT_TYPE, "image/png".parse().unwrap());
+            if q.download.as_deref() == Some("1") {
+                // RFC 5987 中文檔名
+                let encoded: String = file.bytes().map(|b| {
+                    if b.is_ascii_alphanumeric() || b"-._".contains(&b) { (b as char).to_string() }
+                    else { format!("%{b:02X}") }
+                }).collect();
+                headers.insert(header::CONTENT_DISPOSITION,
+                               format!("attachment; filename*=UTF-8''{encoded}").parse().unwrap());
+            }
+            (headers, bytes).into_response()
+        }
+        Err(_) => (StatusCode::NOT_FOUND,
+                   "圖檔不存在，請先執行 data/build_conservation.py 擷取附錄7避難圖").into_response(),
+    }
+}
+// 附錄11 水災應變水位站及警戒水位圖層（同 conservation layers water-stations，獨立路徑便於介接）
+async fn water_stations_geojson(State(app): State<Arc<App>>) -> impl IntoResponse {
+    match app.conservation_layers.get("water-stations") {
+        Some(body) => ([(header::CONTENT_TYPE, "application/geo+json")], body.clone()).into_response(),
+        None => err("water stations not loaded").into_response(),
+    }
+}
+
 async fn health(State(app): State<Arc<App>>) -> Json<serde_json::Value> {
     Json(serde_json::json!({"status":"ok","address_points":app.points.len(),"villages":app.villages.len(),"shelters":app.shelters,"resources":app.resources.len(),"conservation":app.conservation["counts"].clone()}))
 }
@@ -1044,6 +1114,9 @@ async fn main() {
         .route("/api/resources.geojson", get(resources_geojson))
         .route("/api/conservation/search", get(conservation_search))
         .route("/api/conservation/layers.geojson", get(conservation_layer))
+        .route("/api/evac-maps", get(evac_maps_list))
+        .route("/api/evac-maps/{id}", get(evac_map_file))
+        .route("/api/water-stations.geojson", get(water_stations_geojson))
         .route("/api/alerts.geojson", get(alerts_geojson))
         .route("/api/pop.geojson", get(pop_geojson))
         .route("/api/cwa-warnings.geojson", get(cwa_warnings_geojson))

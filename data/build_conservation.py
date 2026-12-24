@@ -5,7 +5,11 @@
 https://fhy.wra.gov.tw/disaster/Uploads/Download/%E6%B0%B4%E7%81%BD%E4%BF%9D%E5%85%A8%E8%A8%88%E7%95%AB/%E6%A1%83%E5%9C%92%E5%B8%82%E6%B0%B4%E7%81%BD%E4%BF%9D%E5%85%A8%E8%A8%88%E7%95%AB.pdf
 
 解析範圍：表2-1 保全計畫表、表3-1 移動式抽水機預佈表、
-附錄2 近三年重大淹水地區、附錄3 高積（淹）水潛勢區防汛熱點。
+附錄2 近三年重大淹水地區、附錄3 高積（淹）水潛勢區防汛熱點、
+附錄7 縣市級/鄉鎮市級與各里疏散避難圖（擷取 PNG 至 data/evac-maps/，
+索引寫入 JSON 的 evac_maps；圖檔不入 repo，.gitignore 排除）、
+附錄11 水災應變水位站及警戒水位表（站名/水系/位置/一二級警戒水位/LON/LAT，
+表內座標直接定位，locate_method=plan-table）。
 個資紅線：里長姓名、聯絡電話、抽水機保管人與電話欄位在解析時直接丟棄，
 不寫入 JSON（欄位以 x 座標界定，個人欄位的文字不進入任何資料結構）。
 
@@ -383,6 +387,114 @@ class Geocoder:
 
 # ---------------------------------------------------------------- 主解析
 
+# ---------------------------------------------------------------- 附錄7/11
+
+def extract_evac_maps(doc):
+    """附錄7 疏散避難圖：鄉鎮市級（各區）+ 各轄區各里簡介圖。
+    逐圖以標題文字定位下方圖片，渲染裁切（含標題）存 data/evac-maps/*.png，
+    回傳索引清單。圖檔不入 repo。"""
+    import pymupdf
+    out_dir = os.path.join(DATA_DIR, "evac-maps")
+    os.makedirs(out_dir, exist_ok=True)
+    maps = []
+    for page in doc:
+        text = page.get_text()
+        # 各里簡介頁（附錄7後段）標題僅「桃園市X區Y里」，不含「疏散避難圖」
+        if "疏散避難圖" not in text and not re.search(r"桃園市.{2,3}區.{1,6}?(?:里|部落)", norm(text)):
+            continue
+        titles = []
+        for b in page.get_text("blocks"):
+            t = norm(b[4]).strip()
+            m = re.match(r"^(.{2,3}區)疏散避難圖$", t)
+            if m:
+                titles.append((b, m.group(1), "", t))
+                continue
+            m = re.match(r"^桃園市(.{2,3}區)(.{1,6}?(?:里|部落))$", t)
+            if m:
+                titles.append((b, m.group(1), m.group(2), t))
+        if not titles:
+            continue
+        imgs = sorted(page.get_image_info(xrefs=True), key=lambda im: im["bbox"][1])
+        for (b, district, village, title), img in zip(sorted(titles, key=lambda x: x[0][1]), imgs):
+            level = "village" if village else "district"
+            name = district + village
+            clip = pymupdf.Rect(img["bbox"])
+            clip.y0 = min(clip.y0, b[1] - 4)
+            clip.x0 = max(0, clip.x0 - 6); clip.x1 += 6; clip.y1 += 6
+            pix = page.get_pixmap(clip=clip, dpi=200)
+            fname = f"{name}疏散避難圖.png"
+            pix.save(os.path.join(out_dir, fname))
+            maps.append({
+                "id": f"{level}-{district}" + (f"-{village}" if village else ""),
+                "level": level, "district": district, "village": village,
+                "title": title if village else f"{district}疏散避難圖",
+                "file": fname, "page": page.number + 1,
+                "width": pix.width, "height": pix.height,
+            })
+    return maps
+
+
+def extract_water_stations(doc):
+    """附錄11 水災應變水位站及警戒水位表（橫式頁，欄位以 x 座標界定）：
+    站碼(管理單位，首列「水務局」後空白)/站名/水系/位置(區)/一級/二級警戒水位/LON/LAT。
+    部分列水系欄空白。座標為表內 LON/LAT。"""
+    stations = []
+    for page in doc:
+        if "警戒水位" not in page.get_text() or "LON" not in page.get_text():
+            continue
+        words = page.get_text("words")
+        rows = {}
+        for w in words:
+            rows.setdefault(round(w[1] / 4), []).append(w)
+        pending_name = ""
+        for k in sorted(rows):
+            cells = {}
+            for w in sorted(rows[k], key=lambda w: w[0]):
+                x = w[0]
+                col = ("code" if x < 100 else "name" if x < 270 else
+                       "river" if x < 370 else "district" if x < 425 else
+                       "level1" if x < 520 else "level2" if x < 610 else
+                       "lon" if x < 685 else "lat")
+                cells.setdefault(col, []).append(w[4])
+            lon = norm("".join(cells.get("lon", [])))
+            lat = norm("".join(cells.get("lat", [])))
+            if not re.fullmatch(r"121\.\d+", lon) or not re.fullmatch(r"2[45]\.\d+", lat):
+                cont = norm("".join(cells.get("name", []))) or norm("".join(cells.get("code", [])))
+                if cont and cont not in ("站名", "站碼", "水系", "位置"):
+                    if stations and stations[-1]["name"].count("(") > stations[-1]["name"].count(")"):
+                        stations[-1]["name"] += cont  # 跨列續名併入上一站
+                    else:
+                        pending_name = cont  # 站名先行、座標在下一列
+                continue
+            def num(key):
+                v = norm("".join(cells.get(key, [])))
+                try:
+                    return float(v)
+                except ValueError:
+                    return None
+            code = norm("".join(cells.get("code", [])))
+            name = norm("".join(cells.get("name", [])))
+            if not name and pending_name:
+                code, name = pending_name, pending_name.rsplit("-", 1)[-1]
+            pending_name = ""
+            if code.startswith("DR") and name and not code.endswith(name):
+                # 長站名溢出站碼欄至站名欄：合併還原完整站碼，站名取編號後段
+                code = code + name
+                name = re.sub(r"^DR[0-9]+-[0-9]+-", "", code)
+            elif not name and "-" in code:
+                name = code.rsplit("-", 1)[-1]
+            stations.append({
+                "code": code,
+                "name": name,
+                "river": norm("".join(cells.get("river", []))),
+                "district": norm("".join(cells.get("district", []))),
+                "level1": num("level1"), "level2": num("level2"),
+                "lon": float(lon), "lat": float(lat),
+                "locate_method": "plan-table",
+            })
+    return stations
+
+
 def main():
     try:
         import pymupdf
@@ -520,21 +632,29 @@ def main():
         hit, method = geo.locate(p["district"], v, p["location"])
         (p["lon"], p["lat"]), p["locate_method"] = (hit or (None, None)), method
 
+    # 附錄7 疏散避難圖（PNG 至 data/evac-maps/，不入 repo）+ 附錄11 水位站
+    evac_maps = extract_evac_maps(doc)
+    water_stations = extract_water_stations(doc)
+
     out = {
         "source": {
             "title": "桃園市水災危險潛勢地區保全計畫",
             "publisher": "桃園市政府",
             "version": "中華民國115年4月",
             "url": PDF_URL,
-            "note": "表2-1/表3-1/附錄2/附錄3 結構化擷取；里長姓名、聯絡電話、"
-                    "抽水機保管人與電話等個人資料已於解析時丟棄，未存入本檔。",
+            "note": "表2-1/表3-1/附錄2/附錄3/附錄7/附錄11 結構化擷取；里長姓名、聯絡電話、"
+                    "抽水機保管人與電話等個人資料已於解析時丟棄，未存入本檔。"
+                    "附錄7 疏散避難圖 PNG 存 data/evac-maps/（不入 repo）。",
         },
         "counts": {"conservation": len(conservation), "flood_history": len(flood),
-                   "hotspots": len(hotspots), "pumps": len(pumps)},
+                   "hotspots": len(hotspots), "pumps": len(pumps),
+                   "evac_maps": len(evac_maps), "water_stations": len(water_stations)},
         "conservation": conservation,
         "flood_history": flood,
         "hotspots": hotspots,
         "pumps": pumps,
+        "evac_maps": evac_maps,
+        "water_stations": water_stations,
     }
     out_path = os.path.join(DATA_DIR, "taoyuan_conservation.json")
     with open(out_path, "w", encoding="utf-8") as fh:
