@@ -24,6 +24,50 @@
  .flood-shelter-icon{background:transparent;border:none}
  .flood-shelter-icon span{display:block;width:11px;height:11px;margin:2px;background:#c2185b;
    border:2px solid #fff;transform:rotate(45deg);box-shadow:0 0 3px rgba(0,0,0,.5)}
+
+ /* UI/UX 改版 */
+ header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .ui-panel-toggle{background:transparent;color:#fff;border-color:#fff;font-size:15px}
+ .ui-panel-toggle:hover{background:#fff;color:#1f4e79}
+ #wrap.side-collapsed #side{display:none}
+ #side{width:360px;flex:0 0 360px;box-sizing:border-box}
+ #map{flex:1;position:relative}
+ .ui-tabs{display:flex;gap:6px;position:sticky;top:-12px;background:#f7f7f7;
+   padding:10px 0 8px;z-index:5}
+ .ui-tab{flex:1;font-size:16px;padding:10px 4px;font-weight:700}
+ .ui-tab.active{background:#1f4e79;color:#fff}
+ .ui-scenarios{margin-bottom:10px}
+ .ui-scenario{font-size:15px;padding:8px 12px}
+ .ui-layer-search{width:100%;padding:9px;font-size:15px;box-sizing:border-box;
+   border:1px solid #bbb;border-radius:6px;margin-bottom:10px}
+ .ui-group{border:1px solid #ddd;border-radius:8px;margin-bottom:8px;overflow:hidden}
+ .ui-group-head{width:100%;text-align:left;margin:0;border:none;border-radius:0;
+   background:#eaf1f8;font-size:16px;font-weight:700;padding:11px 12px;color:#1f4e79}
+ .ui-group-head:hover{background:#d7e6f5;color:#1f4e79}
+ .ui-badge{background:#c0392b;color:#fff;border-radius:10px;padding:0 8px;
+   font-size:13px;vertical-align:2px}
+ .ui-group-body{padding:8px 12px}
+ .ui-layer-item{padding:5px 0;border-bottom:1px dashed #eee}
+ .ui-layer-item:last-child{border-bottom:none}
+ .ui-layer-item>label{display:block;padding:5px 0;cursor:pointer;font-size:15px;line-height:1.5}
+ .ui-layer-item input[type=checkbox]{width:18px;height:18px;vertical-align:-3px}
+ .ui-legend{background:#fffbe6;border:1px solid #e6d98a;border-radius:8px;
+   padding:10px 12px;margin-bottom:10px;font-size:13px;line-height:1.8}
+ .ui-legend-item{margin-top:4px}
+ .ui-layer-msg{min-height:20px;font-size:14px;margin-bottom:8px;color:#1f4e79}
+ .ui-layer-msg.ui-msg-error{color:#c0392b;font-weight:700}
+ .ui-layer-msg.ui-msg-loading{color:#2471a3}
+ .ui-spinner{position:absolute;left:10px;bottom:24px;z-index:1000;background:#1f4e79;
+   color:#fff;padding:6px 14px;border-radius:16px;font-size:14px;
+   box-shadow:0 1px 4px rgba(0,0,0,.4)}
+ @media (max-width:768px){
+   #wrap{flex-direction:column}
+   #map{flex:none;height:52vh;width:100%}
+   #side{flex:1;width:100%;min-width:0;overflow:auto}
+   #wrap.side-collapsed #map{height:calc(100vh - 45px)}
+   .ui-tab{font-size:17px;padding:12px 4px}
+   .ui-layer-item>label{padding:8px 0}
+ }
 </style>
 </head>
 <body>
@@ -750,6 +794,273 @@ for(const kind of Object.keys(IOW_STYLE)){
     }else if(iowLayers[kind]){map.removeLayer(iowLayers[kind]);}
   };
 }
+</script>
+<script>
+// ===== UI/UX 改版（2026-12-24）：分頁面板、圖層分組摺疊、圖層搜尋、
+// 一鍵情境組合、集中圖例、載入指示、面板收合、行動裝置響應式。
+// 僅重組 DOM 與新增控制，不改變既有圖層 id / 事件邏輯 / API。
+(function(){
+'use strict';
+var side=document.getElementById('side');
+var wrap=document.getElementById('wrap');
+var mapEl=document.getElementById('map');
+function el(tag,cls,html){var e=document.createElement(tag);
+  if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e;}
+function cardOf(id){var n=document.getElementById(id);
+  while(n&&!(n.classList&&n.classList.contains('card')))n=n.parentNode; return n;}
+
+// ---- 載入中指示（攔截 fetch 計數，顯示於地圖左下）----
+var spin=el('div','ui-spinner','載入中…'); spin.style.display='none';
+mapEl.appendChild(spin);
+var pending=0, origFetch=window.fetch;
+window.fetch=function(){
+  pending++; spin.style.display='block';
+  return origFetch.apply(this,arguments).then(function(r){
+    if(--pending<=0){pending=0;spin.style.display='none';} return r;
+  },function(err){
+    if(--pending<=0){pending=0;spin.style.display='none';} throw err;
+  });
+};
+
+// ---- 面板收合（header 按鈕）----
+var header=document.querySelector('header');
+var toggleBtn=el('button','ui-panel-toggle','☰ 面板');
+toggleBtn.type='button'; toggleBtn.title='收合/展開右側面板';
+header.appendChild(toggleBtn);
+toggleBtn.onclick=function(){
+  wrap.classList.toggle('side-collapsed');
+  setTimeout(function(){try{map.invalidateSize();}catch(e){}},60);
+};
+
+// ---- 分頁：分析 / 圖層 / 查詢 ----
+var tabBar=el('div','ui-tabs');
+var panels={};
+[['analysis','分析'],['layers','圖層'],['search','查詢']].forEach(function(t){
+  var b=el('button','ui-tab',t[1]); b.type='button'; b.dataset.tab=t[0];
+  b.onclick=function(){showTab(t[0]);};
+  tabBar.appendChild(b);
+  var p=el('div','ui-panel'); p.dataset.tab=t[0]; panels[t[0]]=p;
+});
+function showTab(name){
+  tabBar.querySelectorAll('.ui-tab').forEach(function(b){
+    b.classList.toggle('active',b.dataset.tab===name);});
+  Object.keys(panels).forEach(function(k){
+    panels[k].style.display=(k===name)?'block':'none';});
+}
+side.insertBefore(tabBar,side.firstChild);
+['analysis','layers','search'].forEach(function(k){side.appendChild(panels[k]);});
+// 卡片歸位：分析=結果/overlap/13區/降雨；查詢=保全計畫+避難圖；圖層=圖層卡
+panels.analysis.appendChild(cardOf('r-area'));
+panels.analysis.appendChild(cardOf('overlap'));
+panels.analysis.appendChild(cardOf('districts'));
+panels.analysis.appendChild(cardOf('rain'));
+panels.search.appendChild(cardOf('cons-q'));
+var layerCard=cardOf('layer-villages');
+panels.layers.appendChild(layerCard);
+
+// ---- 圖層項目分段：以 label>input[id^=layer-] 為起點，
+// 其後 controls/說明節點歸入同項目，直到下一個圖層 label ----
+var segments={}; var order=[];
+var cur=null;
+Array.prototype.slice.call(layerCard.childNodes).forEach(function(node){
+  var isLayerLabel=node.nodeType===1&&node.tagName==='LABEL'&&
+    node.querySelector('input[type=checkbox][id^="layer-"]');
+  if(isLayerLabel){
+    var id=node.querySelector('input').id;
+    cur={id:id,nodes:[node]}; segments[id]=cur; order.push(id);
+  }else if(cur){
+    if(node.nodeType===1&&node.tagName==='BR')return; // 丟棄分隔用 <br>
+    cur.nodes.push(node);
+  }
+  // cur 為 null 時是卡片標題「圖層」，稍後移除
+});
+
+// ---- 分組定義 ----
+var GROUPS=[
+ ['基本圖資',['layer-villages','layer-shelters','layer-flood-shelters','layer-resources']],
+ ['災害潛勢',['layer-flood','layer-cons-villages','layer-cons-hotspots','layer-cons-flood']],
+ ['即時監測',['layer-iow-river','layer-iow-watergate','layer-iow-groundwater','layer-cons-water','layer-radar']],
+ ['預警預報',['layer-alerts','layer-cwawarn','layer-pop']],
+ ['整備資源',['layer-cons-pumps']]
+];
+var KEYWORDS={
+ 'layer-villages':'里界 行政區 村里','layer-shelters':'避難所 收容 社會局',
+ 'layer-flood-shelters':'水災避難據點 附錄8','layer-resources':'救災資源 消防 警察 醫院 社福 水門',
+ 'layer-flood':'淹水潛勢 水利署 情境','layer-cons-villages':'保全地區 里界 保全計畫',
+ 'layer-cons-hotspots':'防汛熱點 積水','layer-cons-flood':'重大淹水 歷史',
+ 'layer-iow-river':'河川 區排 水位 IoW 即時','layer-iow-watergate':'閘門 開度 IoW',
+ 'layer-iow-groundwater':'地下水位 IoW','layer-cons-water':'水位站 警戒水位 附錄11',
+ 'layer-radar':'雷達回波 氣象署','layer-alerts':'示警 NCDR 降雨 颱風',
+ 'layer-cwawarn':'警特報 氣象署 颱風 豪雨','layer-pop':'降雨機率 鄉鎮 氣象署',
+ 'layer-cons-pumps':'抽水機 預佈'};
+var groupEls=[]; var itemEls={};
+var groupsBox=el('div','ui-groups');
+GROUPS.forEach(function(g,gi){
+  var box=el('div','ui-group');
+  var head=el('button','ui-group-head'); head.type='button';
+  head.innerHTML='<span class="ui-group-arrow">▸</span> '+g[0]+
+    ' <span class="ui-badge" style="display:none"></span>';
+  var body=el('div','ui-group-body'); body.style.display='none';
+  head.onclick=function(){setGroupOpen(box,body.style.display==='none');};
+  box.appendChild(head); box.appendChild(body);
+  g[1].forEach(function(id){
+    if(!segments[id])return;
+    var item=el('div','ui-layer-item');
+    item.dataset.layerId=id;
+    item.dataset.search=(KEYWORDS[id]||'');
+    segments[id].nodes.forEach(function(n){item.appendChild(n);});
+    body.appendChild(item); itemEls[id]=item;
+  });
+  groupsBox.appendChild(box);
+  groupEls.push({name:g[0],box:box,body:body,head:head,ids:g[1]});
+});
+// 未分組的圖層（保險）：附加到最後一組
+order.forEach(function(id){
+  if(!itemEls[id]){
+    var item=el('div','ui-layer-item'); item.dataset.layerId=id;
+    segments[id].nodes.forEach(function(n){item.appendChild(n);});
+    groupEls[groupEls.length-1].body.appendChild(item); itemEls[id]=item;
+    groupEls[groupEls.length-1].ids.push(id);
+  }
+});
+function setGroupOpen(box,open){
+  var body=box.querySelector('.ui-group-body');
+  body.style.display=open?'block':'none';
+  box.querySelector('.ui-group-arrow').textContent=open?'▾':'▸';
+  box.classList.toggle('open',open);
+}
+setGroupOpen(groupEls[0].box,true); // 預設展開基本圖資
+
+// ---- 圖層卡頂部：情境組合 + 搜尋 + 集中圖例 + 狀態訊息 ----
+layerCard.innerHTML='';
+var scenarioBar=el('div','ui-scenarios');
+scenarioBar.appendChild(el('div','label','一鍵情境組合'));
+var SCENARIOS={
+ '防汛應變':['layer-flood','layer-cons-villages','layer-cons-water','layer-radar','layer-alerts'],
+ '疏散整備':['layer-shelters','layer-flood-shelters','layer-cons-villages','layer-resources'],
+ '全部關閉':[]
+};
+Object.keys(SCENARIOS).forEach(function(name){
+  var b=el('button','ui-scenario',name); b.type='button';
+  b.onclick=function(){applyScenario(SCENARIOS[name]);};
+  scenarioBar.appendChild(b);
+});
+layerCard.appendChild(scenarioBar);
+
+var searchInput=el('input','ui-layer-search');
+searchInput.type='search'; searchInput.placeholder='搜尋圖層，如：水位、避難、雷達';
+layerCard.appendChild(searchInput);
+
+var legendBox=el('div','ui-legend'); legendBox.style.display='none';
+legendBox.appendChild(el('div','label','已啟用圖層圖例'));
+var legendBody=el('div','ui-legend-body'); legendBox.appendChild(legendBody);
+layerCard.appendChild(legendBox);
+
+var layerMsg=document.getElementById('layer-msg');
+if(layerMsg){layerMsg.className='ui-layer-msg';layerCard.appendChild(layerMsg);}
+layerCard.appendChild(groupsBox);
+var hint=el('div','label','圖層勾選才載入；分組標題可摺疊，徽章為已啟用數。');
+layerCard.appendChild(hint);
+
+// ---- 集中圖例內容 ----
+function sw(c){return '<span style="background:'+c+
+  ';padding:0 8px;border:1px solid #999"></span> ';}
+var LEGENDS={
+ 'layer-cons-villages':['保全地區里界（保全人數）',
+   sw('#fee8c8')+'≤5人 '+sw('#fdbb84')+'≤20人 '+sw('#fc8d59')+'≤50人 '+
+   sw('#e34a33')+'≤100人 '+sw('#b30000')+'>100人'],
+ 'layer-flood':['淹水潛勢深度（公尺）',
+   sw('#fef604')+'0.3-0.5 '+sw('#febf08')+'0.5-1.0 '+sw('#fb7800')+'1.0-2.0 '+
+   sw('#fc0200')+'2.0-3.0 '+sw('#b10203')+'>3.0'],
+ 'layer-alerts':['NCDR 示警嚴重程度',
+   sw('#7b241c')+'Extreme '+sw('#c0392b')+'Severe '+
+   sw('#e67e22')+'Moderate '+sw('#f1c40f')+'Minor'],
+ 'layer-pop':['鄉鎮降雨機率',
+   sw('#f7fbff')+'0% '+sw('#deebf7')+'≤10% '+sw('#9ecae1')+'≤30% '+
+   sw('#4292c6')+'≤50% '+sw('#08519c')+'≤70% '+sw('#08306b')+'>70%'],
+ 'layer-resources':['救災資源',
+   sw('#c0392b')+'消防 '+sw('#2471a3')+'警察 '+sw('#229954')+'醫院 '+
+   sw('#7d3c98')+'社福 '+sw('#148f77')+'水門'],
+ 'layer-flood-shelters':['水災避難據點（附錄8）',
+   '<span style="display:inline-block;width:9px;height:9px;background:#c2185b;'+
+   'transform:rotate(45deg)"></span> 桃紅菱形（避難所為橘色圓點）'],
+ 'layer-iow-river':['IoW 河川/區排水位',sw('#2471a3')+'即時測值 '+sw('#95a5a6')+'逾1小時'],
+ 'layer-iow-watergate':['IoW 閘門',sw('#b9770e')+'即時測值 '+sw('#95a5a6')+'逾1小時'],
+ 'layer-iow-groundwater':['IoW 地下水位',sw('#6c3483')+'即時測值 '+sw('#95a5a6')+'逾1小時']
+};
+function refreshBadgesAndLegend(){
+  groupEls.forEach(function(g){
+    var n=g.ids.filter(function(id){
+      var c=document.getElementById(id); return c&&c.checked;}).length;
+    var badge=g.head.querySelector('.ui-badge');
+    badge.textContent=n; badge.style.display=n?'inline-block':'none';
+  });
+  var html='';
+  Object.keys(LEGENDS).forEach(function(id){
+    var c=document.getElementById(id);
+    if(c&&c.checked)html+='<div class="ui-legend-item"><b>'+LEGENDS[id][0]+
+      '</b><br>'+LEGENDS[id][1]+'</div>';
+  });
+  legendBody.innerHTML=html;
+  legendBox.style.display=html?'block':'none';
+}
+order.forEach(function(id){
+  var c=document.getElementById(id);
+  if(c)c.addEventListener('change',refreshBadgesAndLegend);
+});
+
+// ---- 一鍵情境：設定勾選狀態並觸發既有 onchange，展開相關分組 ----
+function applyScenario(ids){
+  order.forEach(function(id){
+    var c=document.getElementById(id); if(!c)return;
+    var want=ids.indexOf(id)>=0;
+    if(c.checked!==want){
+      c.checked=want;
+      c.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+  });
+  groupEls.forEach(function(g){
+    var any=g.ids.some(function(id){return ids.indexOf(id)>=0;});
+    if(any)setGroupOpen(g.box,true);
+  });
+  refreshBadgesAndLegend();
+}
+
+// ---- 圖層搜尋過濾 ----
+var savedOpen=null;
+searchInput.addEventListener('input',function(){
+  var q=searchInput.value.trim();
+  if(q&&savedOpen===null)
+    savedOpen=groupEls.map(function(g){return g.body.style.display!=='none';});
+  groupEls.forEach(function(g,gi){
+    var visible=0;
+    g.ids.forEach(function(id){
+      var item=itemEls[id]; if(!item)return;
+      var hit=!q||item.textContent.indexOf(q)>=0||
+        (item.dataset.search||'').indexOf(q)>=0;
+      item.style.display=hit?'block':'none';
+      if(hit)visible++;
+    });
+    g.box.style.display=visible?'block':'none';
+    if(q)setGroupOpen(g.box,visible>0);
+    else if(savedOpen)setGroupOpen(g.box,savedOpen[gi]);
+  });
+  if(!q)savedOpen=null;
+});
+
+// ---- 狀態訊息友善呈現：失敗紅字、載入中藍字 ----
+if(layerMsg&&window.MutationObserver){
+  new MutationObserver(function(){
+    var t=layerMsg.textContent||'';
+    layerMsg.classList.toggle('ui-msg-error',t.indexOf('失敗')>=0);
+    layerMsg.classList.toggle('ui-msg-loading',t.indexOf('載入中')>=0);
+  }).observe(layerMsg,{childList:true,characterData:true,subtree:true});
+}
+
+showTab('analysis');
+refreshBadgesAndLegend();
+})();
+
 </script>
 </body>
 </html>
