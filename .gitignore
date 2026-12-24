@@ -5,3 +5,4 @@ data/*.geojson
 env
 *.log
 !data/taoyuan_shelters_115.geojson
+!data/taoyuan_resources.geojson

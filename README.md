@@ -51,6 +51,7 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
 | GET | `/api/rain-impact?threshold=20` | 未來1小時 >門檻 mm 區域 GeoJSON + 面積/門牌/人口/里別/最大雨量/預報時間 |
 | GET | `/api/villages.geojson` | 里界圖層（529 里，properties: district/village/population/households） |
 | GET | `/api/shelters.geojson` | 避難所圖層（405 處，properties: name/address/capacity/disaster_types） |
+| GET | `/api/resources.geojson?category=fire\|police\|hospital\|welfare\|gate` | 救災資源點位（814 筆，省略 category 回全部，附 counts；properties: category/name/address/phone/extra） |
 | GET | `/api/alerts.geojson` | NCDR 即時示警範圍（桃園降雨/颱風相關，快取10分鐘） |
 | GET | `/api/radar.png` | CWA 雷達回波透明圖層 O-A0058-005，服務端 Mercator 校正（快取5分鐘） |
 | GET | `/api/pop.geojson?range=3d\|week` | CWA 鄉鎮降雨機率（13區，F-D0047-005/007，快取30分鐘） |
@@ -130,3 +131,19 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
   點擊顯示生效/到期與特報全文。`GET /api/cwa-warnings.geojson`
   （快取 30 分鐘；回傳含 `message`）。警特報以縣市為單位，
   範圍呈現為全市，非鄉鎮級。
+- **救災資源點位圖層**：勾選「救災資源點位」後以分類子勾選載入
+  （預設全選），不同顏色標記，點擊顯示名稱、地址、電話（若有）：
+  消防分隊 50（紅，桃園資料開放平台消防局駐地位置圖 2022-09-15 +
+  通訊錄電話）、警察機關 94（藍，警政署各警察(分)局分駐(派出)所
+  地址電話經緯度資料 115-12-24，TWD97 轉 WGS84）、醫院/衛生所 34
+  （綠，衛生局醫療院所名單 2026-09-18 篩醫學中心/區域/地區醫院/
+  衛生所，原資料無座標，以桃園門牌點位地址比對定位 34/36）、
+  社福機構 606（紫，衛福部社會福利機構 dataset 165355，
+  2026-03-10，含經緯度，篩桃園市並去重）、水門 30（青，水務局
+  管理水門資訊 2025-05-29，含經緯度）。
+  `GET /api/resources.geojson?category=fire|police|hospital|welfare|gate`
+  （省略 category 回全部 814 筆，附 `counts`；資料檔
+  `data/taoyuan_resources.geojson` 約 224KB 隨 repo 附上，
+  來源明細見 `data/README.md`）。註：水務局「抽水機」資料集僅
+  名稱/數量無位置，未納入；消防駐地資料為 2022 年版，
+  新設分隊可能未收錄。

@@ -147,6 +147,7 @@ struct App {
     villages_geojson: String, // 里界圖層（簡化座標，啟動時預建）
     shelters_geojson: String, // 避難所圖層（檔案不存在時為空 FeatureCollection）
     shelters: usize,
+    resources: Vec<serde_json::Value>, // 救災資源點位 features（檔案不存在時為空）
     alerts_cache: Mutex<Option<(Instant, String)>>, // NCDR 示警 GeoJSON 快取 10 分鐘
     pop_cache: Mutex<Option<(Instant, String, String)>>, // CWA 鄉鎮降雨機率快取 30 分鐘（range, body）
     warn_cache: Mutex<Option<(Instant, String)>>, // CWA 警特報快取 30 分鐘
@@ -289,8 +290,15 @@ fn load_app() -> App {
         }
         Err(_) => ("{\"type\":\"FeatureCollection\",\"features\":[]}".to_string(), 0),
     };
-    eprintln!("loaded {} address points, {} villages, {} shelters", points.len(), villages.len(), shelters);
-    App { points, grid, villages, villages_geojson, shelters_geojson, shelters, alerts_cache: Mutex::new(None), pop_cache: Mutex::new(None), warn_cache: Mutex::new(None), radar_cache: Mutex::new(None) }
+    // 救災資源點位（選用檔案，不存在時回空集合不影響其他功能）
+    let resources: Vec<serde_json::Value> = std::fs::read_to_string(format!("{data_dir}/taoyuan_resources.geojson"))
+        .ok()
+        .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+        .and_then(|d| d["features"].as_array().cloned())
+        .unwrap_or_default();
+    eprintln!("loaded {} address points, {} villages, {} shelters, {} resources",
+              points.len(), villages.len(), shelters, resources.len());
+    App { points, grid, villages, villages_geojson, shelters_geojson, shelters, resources, alerts_cache: Mutex::new(None), pop_cache: Mutex::new(None), warn_cache: Mutex::new(None), radar_cache: Mutex::new(None) }
 }
 
 #[derive(Deserialize)]
@@ -868,8 +876,27 @@ async fn villages_geojson(State(app): State<Arc<App>>) -> impl IntoResponse {
 async fn shelters_geojson(State(app): State<Arc<App>>) -> impl IntoResponse {
     ([(header::CONTENT_TYPE, "application/geo+json")], app.shelters_geojson.clone())
 }
+#[derive(Deserialize)]
+struct ResourcesQuery { category: Option<String> }
+// 救災資源點位：?category=fire|police|hospital|welfare|gate 篩選，省略回全部；附 counts 各類筆數
+async fn resources_geojson(State(app): State<Arc<App>>, Query(q): Query<ResourcesQuery>) -> impl IntoResponse {
+    let mut counts = serde_json::Map::new();
+    for f in &app.resources {
+        if let Some(c) = f["properties"]["category"].as_str() {
+            let e = counts.entry(c.to_string()).or_insert_with(|| serde_json::json!(0));
+            *e = serde_json::json!(e.as_i64().unwrap_or(0) + 1);
+        }
+    }
+    let features: Vec<_> = app.resources.iter()
+        .filter(|f| q.category.as_deref()
+            .map_or(true, |c| f["properties"]["category"].as_str() == Some(c)))
+        .cloned().collect();
+    let body = serde_json::json!({"type":"FeatureCollection","features":features,
+        "counts": counts}).to_string();
+    ([(header::CONTENT_TYPE, "application/geo+json")], body)
+}
 async fn health(State(app): State<Arc<App>>) -> Json<serde_json::Value> {
-    Json(serde_json::json!({"status":"ok","address_points":app.points.len(),"villages":app.villages.len(),"shelters":app.shelters}))
+    Json(serde_json::json!({"status":"ok","address_points":app.points.len(),"villages":app.villages.len(),"shelters":app.shelters,"resources":app.resources.len()}))
 }
 
 #[tokio::main]
@@ -888,6 +915,7 @@ async fn main() {
         .route("/api/rain-impact", get(rain_impact))
         .route("/api/villages.geojson", get(villages_geojson))
         .route("/api/shelters.geojson", get(shelters_geojson))
+        .route("/api/resources.geojson", get(resources_geojson))
         .route("/api/alerts.geojson", get(alerts_geojson))
         .route("/api/pop.geojson", get(pop_geojson))
         .route("/api/cwa-warnings.geojson", get(cwa_warnings_geojson))

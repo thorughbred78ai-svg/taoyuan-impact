@@ -44,6 +44,20 @@
    <div class="label">圖層</div>
    <label><input type="checkbox" id="layer-villages"> 里界圖層（529 里）</label><br>
    <label><input type="checkbox" id="layer-shelters"> 避難所圖層（405 處）</label><br>
+   <label><input type="checkbox" id="layer-resources"> 救災資源點位</label>
+   <div id="resources-controls" style="display:none;margin:4px 0 4px 18px;font-size:14px;line-height:1.8">
+     <label><input type="checkbox" class="res-cat" value="fire" checked>
+       <span style="background:#c0392b;padding:0 7px;border-radius:50%;border:1px solid #fff"></span> 消防分隊（50）</label><br>
+     <label><input type="checkbox" class="res-cat" value="police" checked>
+       <span style="background:#2471a3;padding:0 7px;border-radius:50%;border:1px solid #fff"></span> 警察局/分局/派出所（94）</label><br>
+     <label><input type="checkbox" class="res-cat" value="hospital" checked>
+       <span style="background:#229954;padding:0 7px;border-radius:50%;border:1px solid #fff"></span> 醫院/衛生所（34）</label><br>
+     <label><input type="checkbox" class="res-cat" value="welfare" checked>
+       <span style="background:#7d3c98;padding:0 7px;border-radius:50%;border:1px solid #fff"></span> 社福機構（606）</label><br>
+     <label><input type="checkbox" class="res-cat" value="gate" checked>
+       <span style="background:#148f77;padding:0 7px;border-radius:50%;border:1px solid #fff"></span> 水門（30）</label>
+     <div class="label">來源：桃園資料開放平台（消防局/衛生局/水務局）、警政署、衛福部社會福利機構；醫院以門牌點位地址比對定位</div>
+   </div><br>
    <label><input type="checkbox" id="layer-flood"> 淹水潛勢圖（水利署）</label>
    <div id="flood-controls" style="display:none;margin-top:4px">
      <select id="flood-scenario">
@@ -293,6 +307,41 @@ document.getElementById('layer-shelters').onchange=async e=>{
     shelterLayer.addTo(map);
   }else if(shelterLayer){map.removeLayer(shelterLayer);}
 };
+
+// 救災資源點位圖層（勾選才載入，分類子勾選）
+const RES_STYLE={
+  fire:{color:'#c0392b',label:'消防分隊',radius:6},
+  police:{color:'#2471a3',label:'警察機關',radius:6},
+  hospital:{color:'#229954',label:'醫院/衛生所',radius:6},
+  welfare:{color:'#7d3c98',label:'社福機構',radius:4},
+  gate:{color:'#148f77',label:'水門',radius:6}};
+const resLayers={};
+async function loadResourceCategory(cat){
+  if(resLayers[cat])return resLayers[cat];
+  const gj=await fetch('/api/resources.geojson?category='+cat)
+    .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});
+  const st=RES_STYLE[cat];
+  resLayers[cat]=L.geoJSON(gj,{
+    pointToLayer:(f,latlng)=>L.circleMarker(latlng,{radius:st.radius,color:'#fff',weight:1,
+      fillColor:st.color,fillOpacity:0.9}),
+    onEachFeature:(f,l)=>{const p=f.properties;
+      l.bindPopup('<b>'+esc(p.name)+'</b>（'+st.label+'）<br>'+esc(p.address)+
+        (p.phone?'<br>電話：'+esc(p.phone):'')+(p.extra?'<br>'+esc(p.extra):''));}});
+  return resLayers[cat];
+}
+async function syncResourceLayers(){
+  const master=document.getElementById('layer-resources');
+  document.getElementById('resources-controls').style.display=master.checked?'block':'none';
+  for(const box of document.querySelectorAll('.res-cat')){
+    const cat=box.value;
+    if(master.checked&&box.checked){
+      try{(await loadResourceCategory(cat)).addTo(map);}
+      catch(err){layerMsg.textContent='救災資源載入失敗：'+err;}
+    }else if(resLayers[cat]){map.removeLayer(resLayers[cat]);}
+  }
+}
+document.getElementById('layer-resources').onchange=syncResourceLayers;
+document.querySelectorAll('.res-cat').forEach(b=>b.onchange=syncResourceLayers);
 
 // 淹水潛勢圖圖層（水利署 WMS，勾選才載入）
 let floodLayer=null;
