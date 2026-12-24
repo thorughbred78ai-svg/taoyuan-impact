@@ -147,6 +147,8 @@ struct App {
     villages_geojson: String, // 里界圖層（簡化座標，啟動時預建）
     shelters_geojson: String, // 避難所圖層（檔案不存在時為空 FeatureCollection）
     shelters: usize,
+    flood_shelters_geojson: String, // 水災避難據點圖層（附錄8，檔案不存在時為空 FeatureCollection）
+    flood_shelters: usize,
     resources: Vec<serde_json::Value>, // 救災資源點位 features（檔案不存在時為空）
     conservation: serde_json::Value, // 水災保全計畫結構化資料（檔案不存在時為空物件）
     conservation_layers: HashMap<String, String>, // 保全圖層 GeoJSON（villages/hotspots/flood/pumps/water-stations，啟動時預建）
@@ -348,6 +350,17 @@ fn load_app() -> App {
         }
         Err(_) => ("{\"type\":\"FeatureCollection\",\"features\":[]}".to_string(), 0),
     };
+    // 水災避難據點（附錄8，選用檔案 taoyuan_flood_shelters.geojson，
+    // data/build_flood_shelters.py 建置；聯絡人/電話解析時已丟棄；
+    // 無法定位者 geometry 為 null 並列於頂層 unlocated）
+    let (flood_shelters_geojson, flood_shelters) = match std::fs::read_to_string(format!("{data_dir}/taoyuan_flood_shelters.geojson")) {
+        Ok(text) => {
+            let n = serde_json::from_str::<serde_json::Value>(&text).ok()
+                .and_then(|d| d["features"].as_array().map(|a| a.len())).unwrap_or(0);
+            (text, n)
+        }
+        Err(_) => ("{\"type\":\"FeatureCollection\",\"features\":[]}".to_string(), 0),
+    };
     // 救災資源點位（選用檔案，不存在時回空集合不影響其他功能）
     let resources: Vec<serde_json::Value> = std::fs::read_to_string(format!("{data_dir}/taoyuan_resources.geojson"))
         .ok()
@@ -362,10 +375,10 @@ fn load_app() -> App {
         .unwrap_or_else(|| serde_json::json!({}));
     let conservation_layers = build_conservation_layers(&villages, &conservation);
     let cons_counts = conservation["counts"].clone();
-    eprintln!("loaded {} address points, {} villages, {} shelters, {} resources, conservation {}",
-              points.len(), villages.len(), shelters, resources.len(), cons_counts);
+    eprintln!("loaded {} address points, {} villages, {} shelters, {} flood shelters, {} resources, conservation {}",
+              points.len(), villages.len(), shelters, flood_shelters, resources.len(), cons_counts);
     let evac_maps_dir = format!("{data_dir}/evac-maps");
-    App { points, grid, villages, villages_geojson, shelters_geojson, shelters, resources, conservation, conservation_layers, evac_maps_dir, alerts_cache: Mutex::new(None), pop_cache: Mutex::new(None), warn_cache: Mutex::new(None), radar_cache: Mutex::new(None) }
+    App { points, grid, villages, villages_geojson, shelters_geojson, shelters, flood_shelters_geojson, flood_shelters, resources, conservation, conservation_layers, evac_maps_dir, alerts_cache: Mutex::new(None), pop_cache: Mutex::new(None), warn_cache: Mutex::new(None), radar_cache: Mutex::new(None) }
 }
 
 #[derive(Deserialize)]
@@ -943,6 +956,12 @@ async fn villages_geojson(State(app): State<Arc<App>>) -> impl IntoResponse {
 async fn shelters_geojson(State(app): State<Arc<App>>) -> impl IntoResponse {
     ([(header::CONTENT_TYPE, "application/geo+json")], app.shelters_geojson.clone())
 }
+// 水災避難據點（保全計畫附錄8，295處）：properties 含名稱/區里/地址/容納人數/
+// 來源/是否亦在社會局避難所名單（in_social_shelters）/定位方式與精度；
+// 無法定位者 geometry 為 null，頂層 counts/unlocated 列明筆數與清單
+async fn flood_shelters_geojson(State(app): State<Arc<App>>) -> impl IntoResponse {
+    ([(header::CONTENT_TYPE, "application/geo+json")], app.flood_shelters_geojson.clone())
+}
 #[derive(Deserialize)]
 struct ResourcesQuery { category: Option<String> }
 // 救災資源點位：?category=fire|police|hospital|welfare|gate 篩選，省略回全部；附 counts 各類筆數
@@ -1092,7 +1111,7 @@ async fn water_stations_geojson(State(app): State<Arc<App>>) -> impl IntoRespons
 }
 
 async fn health(State(app): State<Arc<App>>) -> Json<serde_json::Value> {
-    Json(serde_json::json!({"status":"ok","address_points":app.points.len(),"villages":app.villages.len(),"shelters":app.shelters,"resources":app.resources.len(),"conservation":app.conservation["counts"].clone()}))
+    Json(serde_json::json!({"status":"ok","address_points":app.points.len(),"villages":app.villages.len(),"shelters":app.shelters,"flood_shelters":app.flood_shelters,"resources":app.resources.len(),"conservation":app.conservation["counts"].clone()}))
 }
 
 #[tokio::main]
@@ -1111,6 +1130,7 @@ async fn main() {
         .route("/api/rain-impact", get(rain_impact))
         .route("/api/villages.geojson", get(villages_geojson))
         .route("/api/shelters.geojson", get(shelters_geojson))
+        .route("/api/flood-shelters.geojson", get(flood_shelters_geojson))
         .route("/api/resources.geojson", get(resources_geojson))
         .route("/api/conservation/search", get(conservation_search))
         .route("/api/conservation/layers.geojson", get(conservation_layer))

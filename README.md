@@ -15,6 +15,7 @@
   （區/里/避難處所/防汛熱點/重大淹水地區/抽水機預佈），點選地圖定位；
   保全里界依保全人數著色、防汛熱點/淹水地區/抽水機預佈點位圖層；
   附錄7 疏散避難圖單獨查詢/預覽/下載 PNG（12區＋12里簡介圖共 24 張）；
+  附錄8 水災避難據點獨立圖層（295 處，定位 292 處）；
   附錄11 水位站及警戒水位圖層（111 站，一/二級警戒水位）
 - 啟動載入桃園門牌約 111 萬點（TWD97→WGS84 自行反算）+ 529 村里人口，
   grid bucket 空間索引，常駐記憶體約 71MB，取代原 Docker 三容器
@@ -56,6 +57,7 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
 | GET | `/api/rain-impact?threshold=20` | 未來1小時 >門檻 mm 區域 GeoJSON + 面積/門牌/人口/里別/最大雨量/預報時間 |
 | GET | `/api/villages.geojson` | 里界圖層（529 里，properties: district/village/population/households） |
 | GET | `/api/shelters.geojson` | 避難所圖層（405 處，properties: name/address/capacity/disaster_types） |
+| GET | `/api/flood-shelters.geojson` | 水災避難據點圖層（附錄8 共 295 處，properties: name/district/village/address/capacity/capacity_raw/source/plan_page/in_social_shelters/social_shelter_name/locate_method/locate_precision/locate_note；無法定位 3 處 geometry 為 null，頂層 counts/unlocated 列明） |
 | GET | `/api/resources.geojson?category=fire\|police\|hospital\|welfare\|gate` | 救災資源點位（814 筆，省略 category 回全部，附 counts；properties: category/name/address/phone/extra） |
 | GET | `/api/conservation/search?q=大園&limit=50` | 保全計畫關鍵字查詢（保全地區/防汛熱點/重大淹水/抽水機預佈，空白分隔多關鍵字 AND；含定位座標與 locate_method，無法定位者 lon/lat 為 null） |
 | GET | `/api/conservation/layers.geojson?layer=villages\|hotspots\|flood\|pumps\|water-stations` | 保全計畫圖層（保全里界著色/防汛熱點/重大淹水地區/抽水機預佈/附錄11水位站點位） |
@@ -77,7 +79,9 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
 - 保全計畫：桃園市政府「桃園市水災危險潛勢地區保全計畫」（中華民國115年4月版，
   經濟部水利署防災資訊服務網 https://fhy.wra.gov.tw/disaster/Uploads/Download/%E6%B0%B4%E7%81%BD%E4%BF%9D%E5%85%A8%E8%A8%88%E7%95%AB/%E6%A1%83%E5%9C%92%E5%B8%82%E6%B0%B4%E7%81%BD%E4%BF%9D%E5%85%A8%E8%A8%88%E7%95%AB.pdf ）；
   表2-1/表3-1/附錄2/附錄3/附錄7/附錄11 結構化擷取為 `data/taoyuan_conservation.json`
-  （`data/build_conservation.py` 可重建，PDF 原檔不入 repo）。
+  （`data/build_conservation.py` 可重建，PDF 原檔不入 repo）；
+  附錄8 水災避難據點擷取為 `data/taoyuan_flood_shelters.geojson`
+  （`data/build_flood_shelters.py` 可重建，聯絡人/聯絡電話解析時丟棄）。
   附錄7 疏散避難圖擷取 PNG 存 `data/evac-maps/`（約 23MB，不入 repo，
   重跑建置腳本即重新擷取）；附錄11 水位站座標為表內 LON/LAT。
   里長姓名、聯絡電話、抽水機保管人與電話等個人資料於解析時直接丟棄，未存入資料檔
@@ -107,6 +111,20 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
   `GET /api/shelters.geojson`（約 0.14MB，資料檔隨 repo 附上）
   來源：桃園市政府「115年桃園市天然災害避難收容處所一覽表」（社會局，
   經緯度/容納人數欄位），轉為 `data/taoyuan_shelters_115.geojson`
+- **水災避難據點圖層（附錄8）**：勾選「水災避難據點（附錄8，295處）」顯示
+  保全計畫附錄8「水災避難據點位置表」295 處（原始 303 列去重 8 列中壢公園/綠地，
+  12 區，復興區未收錄；中壢 97、桃園 72、大溪 23、平鎮/龍潭各 22、蘆竹 17、
+  八德 9、楊梅/龜山各 8、觀音/新屋各 7、大園 3），桃紅菱形標記與避難所橘色圓點
+  區分，點擊顯示名稱、區里、地址、收容人數（含室外/指定開設註記）、計畫頁碼、
+  是否亦在社會局名單、定位方式與精度。與社會局避難所圖層（405 處全市天然災害
+  避難收容處所）差異：附錄8 中 178 處亦在社會局名單（名稱精確 161＋名稱近似 15
+  ＋地址相同 2，沿用其座標），另 117 處不在該名單（多為中壢區公園綠地與各區
+  活動中心，以門牌/巷弄/路口/街道/里中心/地標近似定位，popup 註明方式與精度）。
+  定位 292/295 處（98.98%）；無法定位 3 處（中壢區吉林公園、新街溪公園、
+  六和兒童公園，地址為地號/地標描述且門牌資料無對應街名）geometry 為 null，
+  列於 API 頂層 `unlocated`，地圖不顯示。收容人數 6 處表內空白/「-」為 null。
+  `GET /api/flood-shelters.geojson`（約 194KB，資料檔隨 repo 附上；
+  `data/build_flood_shelters.py` 可重建，聯絡人/聯絡電話解析時丟棄、未存入）
 - **淹水潛勢圖圖層**：經濟部水利署第三代淹水潛勢圖（水利空間資訊服務平台
   WMS 圖磚疊加，免金鑰，2022/08/15 上架）。10 種定量降雨情境可選
   （6小時 150/250/350mm、12小時 200/300/400mm、24小時 200/350/500/650mm，

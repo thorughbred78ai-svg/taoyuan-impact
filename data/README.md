@@ -43,7 +43,23 @@
    - 更新方式：uv run --with pymupdf python3 data/build_conservation.py
      （自動下載 PDF 至 /tmp；定位需門牌/村里/避難所資料檔在 data/ 內，缺檔時定位降級）
    - 缺檔時保全查詢回空結果、圖層回空集合，不影響其他功能
-6. `evac-maps/*.png`（附錄7 疏散避難圖 24 張，約 23MB，**不隨 repo 附上**）
+6. `taoyuan_flood_shelters.geojson`（隨 repo 附上，約 194KB，水災避難據點附錄8 共 295 處）
+   - 來源：同上保全計畫附錄8「桃園市轄內水災避難據點位置表」（計畫第88-100頁，
+     12區、復興區未收錄；原始303列，中壢8處公園/綠地重複列出，去重後295處）
+   - 欄位：名稱/區/里/地址/收容人數（capacity_raw 原文、capacity_type 室外註記、
+     capacity_note 第一指定/備援註記；6處表內空白/「-」capacity 為 null）/計畫頁碼
+   - 個資紅線：聯絡人、聯絡電話欄位解析時直接丟棄，未存入 GeoJSON
+   - 與社會局名單比對：178處亦在 `taoyuan_shelters_115.geojson` 405處名單
+     （名稱精確161＋名稱近似15＋地址相同2，`in_social_shelters` 標明，
+     沿用其座標）；另117處不在名單，以門牌精確/巷弄中位/設施地標/路口近似/
+     鄰近門牌/街道中位（優先同里路段）/里界中心/地標近似定位，
+     `locate_method`/`locate_precision`/`locate_note` 標明方式與精度。
+     定位292/295處；無法定位3處（吉林公園、新街溪公園、六和兒童公園）
+     geometry 為 null 並列於頂層 `unlocated`，頂層 `counts` 附各區/各定位方式筆數
+   - 更新方式：uv run --with pymupdf python3 data/build_flood_shelters.py
+     （自動下載 PDF 至 /tmp；定位需門牌/村里/避難所/救災資源資料檔在 data/ 內）
+   - 缺檔時水災避難據點圖層回空集合，不影響其他功能
+7. `evac-maps/*.png`（附錄7 疏散避難圖 24 張，約 23MB，**不隨 repo 附上**）
    - 由 `data/build_conservation.py` 從計畫 PDF 附錄7 逐圖擷取（200dpi，含標題），
      檔名「{區}{里}疏散避難圖.png」，索引在 `taoyuan_conservation.json` 的 `evac_maps`
    - 計畫僅收錄 12 區圖（復興區未收錄）與每區 1 里簡介圖，非全市各里

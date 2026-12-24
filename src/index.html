@@ -21,6 +21,9 @@
  select{padding:6px;font-size:15px}
  input[type=range]{width:100%}
  #msg{color:#c0392b;min-height:20px}
+ .flood-shelter-icon{background:transparent;border:none}
+ .flood-shelter-icon span{display:block;width:11px;height:11px;margin:2px;background:#c2185b;
+   border:2px solid #fff;transform:rotate(45deg);box-shadow:0 0 3px rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
@@ -72,6 +75,18 @@
    <div class="label">保全計畫點位以門牌/路口/街道比對定位（popup 註明定位方式），無法定位者僅查詢呈現；水位站座標為附錄11表內 LON/LAT</div>
    <label><input type="checkbox" id="layer-villages"> 里界圖層（529 里）</label><br>
    <label><input type="checkbox" id="layer-shelters"> 避難所圖層（405 處）</label><br>
+   <label><input type="checkbox" id="layer-flood-shelters">
+     <span style="display:inline-block;width:9px;height:9px;background:#c2185b;border:1px solid #fff;transform:rotate(45deg)"></span>
+     水災避難據點（附錄8，295處）</label>
+   <div id="flood-shelters-controls" style="display:none;margin:4px 0 4px 18px;font-size:12px;line-height:1.7">
+     <div class="label">來源：桃園市水災危險潛勢地區保全計畫附錄8「水災避難據點位置表」
+       （115年4月版，12區，復興區未收錄）。與社會局避難所圖層（405處全市天然災害
+       避難收容處所）差異：附錄8共295處，其中178處亦在社會局名單，另117處不在
+       （多為中壢區公園綠地與各區活動中心）；popup 標明是否亦在社會局名單。
+       定位292/295處，無法定位3處（吉林公園、新街溪公園、六和兒童公園）
+       僅列於 API counts/unlocated；路口/街道/里中心/地標定位為近似，
+       popup 註明定位方式與精度。</div>
+   </div><br>
    <label><input type="checkbox" id="layer-resources"> 救災資源點位</label>
    <div id="resources-controls" style="display:none;margin:4px 0 4px 18px;font-size:14px;line-height:1.8">
      <label><input type="checkbox" class="res-cat" value="fire" checked>
@@ -334,6 +349,54 @@ document.getElementById('layer-shelters').onchange=async e=>{
     }
     shelterLayer.addTo(map);
   }else if(shelterLayer){map.removeLayer(shelterLayer);}
+};
+
+
+// 水災避難據點圖層（附錄8，勾選才載入；菱形標記與避難所圓點區分）
+let floodShelterLayer=null;
+const FLOOD_LOCATE_LABEL={shelter:'社會局避難所座標',address:'門牌比對',
+  'address-lane':'巷弄門牌比對','address-nearest':'鄰近門牌比對',facility:'設施地標座標',
+  intersection:'路口近似',street:'街道中位點近似',village:'里界中心近似',
+  landmark:'地標近似',none:'無法定位'};
+document.getElementById('layer-flood-shelters').onchange=async e=>{
+  document.getElementById('flood-shelters-controls').style.display=
+    e.target.checked?'block':'none';
+  if(e.target.checked){
+    if(!floodShelterLayer){
+      layerMsg.textContent='水災避難據點載入中…';
+      try{
+        const gj=await fetch('/api/flood-shelters.geojson')
+          .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});
+        const located={type:'FeatureCollection',
+          features:(gj.features||[]).filter(f=>f.geometry)};
+        floodShelterLayer=L.geoJSON(located,{
+          pointToLayer:(f,latlng)=>L.marker(latlng,{icon:L.divIcon({
+            className:'flood-shelter-icon',html:'<span></span>',
+            iconSize:[15,15],iconAnchor:[7,7]})}),
+          onEachFeature:(f,l)=>{const p=f.properties;
+            l.bindPopup('<b>水災避難據點｜'+esc(p.name)+'</b><br>'+
+              esc(p.district)+esc(p.village)+'<br>'+esc(p.address)+
+              '<br>收容人數 '+(p.capacity!=null?fmt(p.capacity)+' 人':'未載')+
+              (p.capacity_type?'（'+esc(p.capacity_type)+'）':'')+
+              (p.capacity_note?'（'+esc(p.capacity_note)+'）':'')+
+              '<br>來源：保全計畫附錄8（計畫第'+p.plan_page+'頁）'+
+              '<br>社會局避難所名單：'+(p.in_social_shelters
+                ?'亦在名單'+(p.social_shelter_name&&p.social_shelter_name!==p.name
+                  ?'（'+esc(p.social_shelter_name)+'）':'')
+                :'不在名單')+
+              '<br>定位：'+(FLOOD_LOCATE_LABEL[p.locate_method]||esc(p.locate_method))+
+              '（精度'+esc(p.locate_precision)+'）'+
+              (p.locate_note?'<br>'+esc(p.locate_note):''),{maxWidth:380});}});
+        const c=gj.counts||{};
+        layerMsg.textContent='水災避難據點（附錄8）：定位 '+(c.located??located.features.length)+
+          '/'+(c.total??located.features.length)+' 處'+
+          (c.unlocated?'，無法定位 '+c.unlocated+' 處（見圖例）':'');
+      }catch(err){layerMsg.textContent='水災避難據點載入失敗：'+err;
+        e.target.checked=false;
+        document.getElementById('flood-shelters-controls').style.display='none';return;}
+    }
+    floodShelterLayer.addTo(map);
+  }else if(floodShelterLayer){map.removeLayer(floodShelterLayer);}
 };
 
 // 救災資源點位圖層（勾選才載入，分類子勾選）
