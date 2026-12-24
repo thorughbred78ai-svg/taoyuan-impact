@@ -1,0 +1,71 @@
+# 桃園災害影響評估（taoyuan-impact）
+
+創作者：**HHHuang**｜授權：MIT
+
+單一 Rust axum 服務，在地圖上框選任意範圍即時計算受影響**門牌數與估計人口**，
+並可串接中央氣象署「未來1小時降雨預報」（F-B0046-001），自動圈出桃園市
+超過雨量門檻的預報區域並計算影響門牌/人口與涵蓋里別，輔助水患防災研判。
+
+## 功能
+
+- 地圖頁（Leaflet）：多邊形/矩形/圓形框選自動計算面積、門牌數、估計人口；
+  桃園 13 區快速定位；人口重疊門檻（overlap_ratio）滑桿即時重算
+- 未來1小時降雨影響：門檻 10/20/30/50mm 可選，預報格點上圖並自動計算影響範圍
+- 啟動載入桃園門牌約 111 萬點（TWD97→WGS84 自行反算）+ 529 村里人口，
+  grid bucket 空間索引，常駐記憶體約 71MB，取代原 Docker 三容器
+  （Dash/FastAPI/PostGIS 約 223MiB）
+
+## 架構
+
+- Rust + axum + tokio + serde_json，靜態地圖頁內嵌 binary
+- 綁定 `127.0.0.1:8888`（環境變數 `PORT` 可改）
+- 人口交集面積：查詢多邊形耳切三角化 + Sutherland–Hodgman 裁剪村里環精確計算；
+  達 overlap 門檻（預設 0.2）整里人口計入
+
+## 建置與執行
+
+```bash
+cargo build --release
+# 準備資料檔（見 data/README.md），放至 data/ 或以 DATA_DIR 指定目錄
+# 申請氣象署授權碼：https://opendata.cwa.gov.tw/
+CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
+# 開啟 http://127.0.0.1:8888/
+```
+
+環境變數：
+
+| 變數 | 說明 | 預設 |
+|---|---|---|
+| `CWA_AUTH_CODE` | 氣象署開放資料授權碼（降雨預報必需，勿寫入程式碼） | 無 |
+| `DATA_DIR` | 資料檔目錄 | `~/projects/taoyuan-impact/data` |
+| `PORT` | 監聽 port | 8888 |
+
+## API
+
+| 方法 | 路徑 | 說明 |
+|---|---|---|
+| GET | `/` | 地圖操作頁 |
+| GET | `/health` | 健康檢查 |
+| POST | `/households/polygon`、`/population/polygon`、`/area/polygon` | JSON `{"wkt_polygon":"POLYGON((lon lat,...))","overlap_ratio":0.2}` |
+| POST | `/households/point`、`/population/point`、`/area/point` | JSON `{"longitude":121.3009,"latitude":24.9936,"radius":500,"overlap_ratio":0.2}` |
+| GET | `/api/rain-impact?threshold=20` | 未來1小時 >門檻 mm 區域 GeoJSON + 面積/門牌/人口/里別/最大雨量/預報時間 |
+
+## 資料來源
+
+- 門牌：桃園資料開放平台「桃園市門牌位置坐標資料」（民政局）
+- 人口：內政部戶政司村里人口（ODRP014）+ 國土測繪中心村里界圖
+- 降雨預報：中央氣象署 F-B0046-001 未來1小時雷達定量降雨預報格點
+- 資料檔取得與放置方式見 `data/README.md`
+
+## 精度限制
+
+- 人口為**村里級**近似（平均約 4,460 人/里），小範圍估計誤差較大，
+  overlap 門檻影響明顯，請理解為粗估
+- 「門牌數」為門牌點數（含商辦/單位等非住宅門牌），不等同戶籍戶數
+- 本工具為輔助研判，輸出不應作為行政決策之唯一依據
+
+## 致謝
+
+概念源自臺南市政府公共程式「災害影響評估平台」
+（[tainancity/tainanthon2024-water-resource-map-application](https://github.com/tainancity/tainanthon2024-water-resource-map-application)，MIT），
+本專案以 Rust 重新實作並換用桃園資料、新增降雨預報串接。

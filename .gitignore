@@ -1,0 +1,6 @@
+/target
+data/*.csv
+data/*.geojson
+.env
+env
+*.log

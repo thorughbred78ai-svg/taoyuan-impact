@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>桃園災害影響評估</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css">
+<style>
+ body{font-family:system-ui,"Noto Sans TC",sans-serif;margin:0}
+ header{padding:8px 16px;background:#1f4e79;color:#fff;font-size:20px;font-weight:700}
+ #wrap{display:flex;height:calc(100vh - 45px)}
+ #map{flex:3}
+ #side{flex:1;min-width:280px;padding:12px;overflow:auto;background:#f7f7f7}
+ .card{background:#fff;border-radius:8px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+ .big{font-size:28px;font-weight:700}
+ .label{color:#666;font-size:13px}
+ button{margin:2px;padding:6px 10px;border:1px solid #1f4e79;background:#fff;color:#1f4e79;border-radius:6px;cursor:pointer}
+ button:hover{background:#1f4e79;color:#fff}
+ button.primary{background:#c0392b;border-color:#c0392b;color:#fff;width:100%;padding:10px;font-size:16px}
+ select{padding:6px;font-size:15px}
+ input[type=range]{width:100%}
+ #msg{color:#c0392b;min-height:20px}
+</style>
+</head>
+<body>
+<header>桃園災害影響評估</header>
+<div id="wrap">
+ <div id="map"></div>
+ <div id="side">
+  <div class="card">
+   <div class="label">影響面積</div><div class="big" id="r-area">—</div>
+   <div class="label">門牌數</div><div class="big" id="r-house">—</div>
+   <div class="label">估計人口（村里級粗估）</div><div class="big" id="r-pop">—</div>
+   <div id="msg"></div>
+  </div>
+  <div class="card">
+   <div class="label">人口 overlap 門檻 <span id="ov-val">0.2</span></div>
+   <input type="range" id="overlap" min="0" max="1" step="0.05" value="0.2">
+   <div class="label">在地圖左上工具框選多邊形/矩形/圓形，畫完自動計算。</div>
+   <button id="clear">清除重畫</button>
+  </div>
+  <div class="card">
+   <div class="label">13 區快速定位</div>
+   <div id="districts"></div>
+  </div>
+  <div class="card">
+   <div class="label">氣象署未來1小時降雨預報</div>
+   <select id="threshold">
+     <option value="10">>10mm</option>
+     <option value="20" selected>>20mm</option>
+     <option value="30">>30mm</option>
+     <option value="50">>50mm</option>
+   </select>
+   <button class="primary" id="rain">抓取預報並計算影響人口</button>
+   <div id="rain-info" class="label"></div>
+  </div>
+ </div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+<script>
+const map = L.map('map').setView([24.9936,121.3009],13);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+const drawn = new L.FeatureGroup(); map.addLayer(drawn);
+const rainLayer = new L.FeatureGroup(); map.addLayer(rainLayer);
+map.addControl(new L.Control.Draw({edit:{featureGroup:drawn},draw:{polygon:true,rectangle:true,circle:true,polyline:false,marker:false,circlemarker:false}}));
+const DISTRICTS=[["桃園",24.9936,121.3009],["中壢",24.9536,121.2250],["平鎮",24.9450,121.2167],["八德",24.9470,121.2860],["楊梅",24.9120,121.1460],["蘆竹",25.0460,121.2930],["大溪",24.8810,121.2870],["龍潭",24.8640,121.2160],["龜山",25.0020,121.3390],["大園",25.0620,121.1990],["觀音",25.0350,121.0820],["新屋",24.9730,121.0150],["復興",24.8210,121.3520]];
+const ddiv=document.getElementById('districts');
+DISTRICTS.forEach(([n,lat,lon])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>map.setView([lat,lon],13);ddiv.appendChild(b);});
+let lastRing=null;
+const fmt=n=>Number(n).toLocaleString('zh-TW');
+async function calc(ring){
+  lastRing=ring;
+  const wkt='POLYGON(('+ring.map(p=>p[0]+' '+p[1]).join(',')+'))';
+  const ov=parseFloat(document.getElementById('overlap').value);
+  const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
+  try{
+    const [a,h,p]=await Promise.all([
+      post('/area/polygon',{wkt_polygon:wkt}),
+      post('/households/polygon',{wkt_polygon:wkt}),
+      post('/population/polygon',{wkt_polygon:wkt,overlap_ratio:ov})]);
+    document.getElementById('r-area').textContent=(a.area/1e6).toFixed(2)+' km²';
+    document.getElementById('r-house').textContent=fmt(h.households);
+    document.getElementById('r-pop').textContent=fmt(p.population);
+    document.getElementById('msg').textContent='';
+  }catch(e){document.getElementById('msg').textContent='計算失敗：'+e;}
+}
+map.on(L.Draw.Event.CREATED,e=>{
+  drawn.clearLayers(); drawn.addLayer(e.layer);
+  let ring;
+  if(e.layerType==='circle'){
+    const c=e.layer.getLatLng(), r=e.layer.getRadius(); ring=[];
+    for(let i=0;i<64;i++){const t=i/64*2*Math.PI;ring.push([c.lng+r*Math.cos(t)/100900,c.lat+r*Math.sin(t)/110800]);}
+    ring.push(ring[0]);
+  }else{
+    ring=e.layer.getLatLngs()[0].map(p=>[p.lng,p.lat]); ring.push(ring[0]);
+  }
+  calc(ring);
+});
+document.getElementById('clear').onclick=()=>{drawn.clearLayers();rainLayer.clearLayers();lastRing=null;
+  ['r-area','r-house','r-pop'].forEach(id=>document.getElementById(id).textContent='—');};
+const ov=document.getElementById('overlap');
+ov.oninput=()=>{document.getElementById('ov-val').textContent=ov.value; if(lastRing)calc(lastRing);};
+document.getElementById('rain').onclick=async()=>{
+  const th=document.getElementById('threshold').value;
+  const info=document.getElementById('rain-info'); info.textContent='抓取中…';
+  try{
+    const r=await fetch('/api/rain-impact?threshold='+th+'&overlap_ratio='+ov.value).then(x=>x.json());
+    rainLayer.clearLayers();
+    if(r.cells===0){info.textContent=r.message+'（預報時間 '+r.forecast_time+'）';
+      ['r-area','r-house','r-pop'].forEach(id=>document.getElementById(id).textContent='0');return;}
+    L.geoJSON(r.geojson,{style:{color:'red',fillColor:'red',fillOpacity:0.35}}).addTo(rainLayer);
+    map.fitBounds(rainLayer.getBounds());
+    document.getElementById('r-area').textContent=(r.area_m2/1e6).toFixed(2)+' km²';
+    document.getElementById('r-house').textContent=fmt(r.households);
+    document.getElementById('r-pop').textContent=fmt(r.population);
+    info.textContent='預報時間 '+r.forecast_time+'，最大 '+r.max_mm+'mm，'+r.cells+' 格點；涵蓋里：'+(r.villages.join('、')||'無（未達門檻）');
+  }catch(e){info.textContent='抓取失敗：'+e;}
+};
+</script>
+</body>
+</html>
