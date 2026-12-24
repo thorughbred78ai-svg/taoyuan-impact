@@ -148,6 +148,8 @@ struct App {
     shelters_geojson: String, // 避難所圖層（檔案不存在時為空 FeatureCollection）
     shelters: usize,
     alerts_cache: Mutex<Option<(Instant, String)>>, // NCDR 示警 GeoJSON 快取 10 分鐘
+    pop_cache: Mutex<Option<(Instant, String, String)>>, // CWA 鄉鎮降雨機率快取 30 分鐘（range, body）
+    warn_cache: Mutex<Option<(Instant, String)>>, // CWA 警特報快取 30 分鐘
 }
 
 // Douglas-Peucker 簡化（容差單位：度），供里界圖層控制檔案大小
@@ -287,7 +289,7 @@ fn load_app() -> App {
         Err(_) => ("{\"type\":\"FeatureCollection\",\"features\":[]}".to_string(), 0),
     };
     eprintln!("loaded {} address points, {} villages, {} shelters", points.len(), villages.len(), shelters);
-    App { points, grid, villages, villages_geojson, shelters_geojson, shelters, alerts_cache: Mutex::new(None) }
+    App { points, grid, villages, villages_geojson, shelters_geojson, shelters, alerts_cache: Mutex::new(None), pop_cache: Mutex::new(None), warn_cache: Mutex::new(None) }
 }
 
 #[derive(Deserialize)]
@@ -602,6 +604,190 @@ async fn alerts_geojson(State(app): State<Arc<App>>) -> impl IntoResponse {
     }
 }
 
+
+// ===== CWA 進階預報：鄉鎮降雨機率 + 天氣警特報 =====
+// 鄉鎮降雨機率：F-D0047-005（桃園市未來3天，3小時）/ F-D0047-007（未來1週，12小時），
+// 以該區村里界組 MultiPolygon 著色。警特報：W-C0033-002（特報全文+影響地區）為主、
+// W-C0033-001（縣市警特報清單）為輔，範圍為全市。服務端快取 30 分鐘。
+// 註：CWA 無公開 QPF 雨量格點（F-B0046 僅 001 未來1小時），鄉鎮預報僅降雨機率。
+fn cwa_key() -> Result<String, String> {
+    std::env::var("CWA_AUTH_CODE").map_err(|_| "CWA_AUTH_CODE not set".to_string())
+}
+
+async fn build_pop_geojson(app: &App, range: &str) -> Result<String, String> {
+    let (ds, element) = if range == "week" {
+        ("F-D0047-007", "12小時降雨機率")
+    } else {
+        ("F-D0047-005", "3小時降雨機率")
+    };
+    let url = format!("https://opendata.cwa.gov.tw/api/v1/rest/datastore/{ds}?Authorization={}&format=JSON", cwa_key()?);
+    let text = curl_text(&url).await.ok_or("CWA PoP fetch failed")?;
+    let d: serde_json::Value = serde_json::from_str(&text).map_err(|_| "CWA PoP parse failed")?;
+    let locations = d["records"]["Locations"][0]["Location"].as_array().cloned().unwrap_or_default();
+    if locations.is_empty() { return Err("CWA PoP empty response".into()); }
+    let mut periods: Vec<serde_json::Value> = Vec::new();
+    let mut features: Vec<serde_json::Value> = Vec::new();
+    for loc in &locations {
+        let name = loc["LocationName"].as_str().unwrap_or("");
+        let mut pops: Vec<serde_json::Value> = Vec::new();
+        for el in loc["WeatherElement"].as_array().cloned().unwrap_or_default() {
+            if !el["ElementName"].as_str().unwrap_or("").contains("降雨機率") { continue; }
+            let times = el["Time"].as_array().cloned().unwrap_or_default();
+            if periods.is_empty() {
+                periods = times.iter().map(|t| serde_json::json!(
+                    {"start": t["StartTime"], "end": t["EndTime"]})).collect();
+            }
+            pops = times.iter().map(|t| {
+                let v = t["ElementValue"][0]["ProbabilityOfPrecipitation"].as_str()
+                    .and_then(|s| s.parse::<f64>().ok());
+                serde_json::json!(v)
+            }).collect();
+        }
+        features.push(serde_json::json!({
+            "type": "Feature",
+            "properties": {"district": name, "pop": pops},
+            "geometry": district_geometry(app, Some(name))
+        }));
+    }
+    Ok(serde_json::json!({
+        "type": "FeatureCollection", "features": features,
+        "dataset": ds, "element": element, "periods": periods,
+        "fetched_at_unix": now_unix(),
+        "source": "中央氣象署鄉鎮天氣預報（桃園市）"
+    }).to_string())
+}
+
+#[derive(Deserialize)]
+struct PopQuery { range: Option<String> }
+
+async fn pop_geojson(State(app): State<Arc<App>>, Query(q): Query<PopQuery>) -> impl IntoResponse {
+    let range = if q.range.as_deref() == Some("week") { "week" } else { "3d" }.to_string();
+    {
+        let cache = app.pop_cache.lock().unwrap();
+        if let Some((at, r, body)) = &*cache {
+            if *r == range && at.elapsed() < std::time::Duration::from_secs(1800) {
+                return ([(header::CONTENT_TYPE, "application/geo+json")], body.clone()).into_response();
+            }
+        }
+    }
+    match build_pop_geojson(&app, &range).await {
+        Ok(body) => {
+            *app.pop_cache.lock().unwrap() = Some((Instant::now(), range, body.clone()));
+            ([(header::CONTENT_TYPE, "application/geo+json")], body).into_response()
+        }
+        Err(e) => {
+            let cache = app.pop_cache.lock().unwrap();
+            if let Some((_, r, body)) = &*cache {
+                if *r == range {
+                    return ([(header::CONTENT_TYPE, "application/geo+json")], body.clone()).into_response();
+                }
+            }
+            (StatusCode::BAD_GATEWAY, Json(serde_json::json!({"detail": e}))).into_response()
+        }
+    }
+}
+
+async fn build_warnings_geojson(app: &App) -> Result<String, String> {
+    let key = cwa_key()?;
+    let mut features: Vec<serde_json::Value> = Vec::new();
+    // W-C0033-002：特報全文，篩影響地區含桃園市
+    let url2 = format!("https://opendata.cwa.gov.tw/api/v1/rest/datastore/W-C0033-002?Authorization={key}&format=JSON");
+    if let Some(text) = curl_text(&url2).await {
+        if let Ok(d) = serde_json::from_str::<serde_json::Value>(&text) {
+            for r in d["records"]["record"].as_array().cloned().unwrap_or_default() {
+                let (mut phenomena, mut significance, mut affects) = (String::new(), String::new(), false);
+                for h in r["hazardConditions"]["hazards"]["hazard"].as_array().cloned().unwrap_or_default() {
+                    if let Some(v)=h["info"]["phenomena"].as_str() { phenomena=v.to_string(); }
+                    if let Some(v)=h["info"]["significance"].as_str() { significance=v.to_string(); }
+                    for l in h["info"]["affectedAreas"]["location"].as_array().cloned().unwrap_or_default() {
+                        if l["locationName"].as_str() == Some("桃園市") { affects = true; }
+                    }
+                }
+                if !affects { continue; }
+                let info = &r["datasetInfo"];
+                features.push(serde_json::json!({
+                    "type": "Feature",
+                    "properties": {
+                        "phenomena": phenomena, "significance": significance,
+                        "description": info["datasetDescription"],
+                        "issue_time": info["issueTime"],
+                        "start_time": info["validTime"]["startTime"],
+                        "end_time": info["validTime"]["endTime"],
+                        "text": r["contents"]["content"]["contentText"].as_str().unwrap_or("").trim(),
+                        "dataset": "W-C0033-002"
+                    },
+                    "geometry": district_geometry(app, None)
+                }));
+            }
+        }
+    }
+    // W-C0033-001：縣市警特報清單（002 無桃園特報時補齊，如警報類）
+    if features.is_empty() {
+        let url1 = format!("https://opendata.cwa.gov.tw/api/v1/rest/datastore/W-C0033-001?Authorization={key}&format=JSON");
+        if let Some(text) = curl_text(&url1).await {
+            if let Ok(d) = serde_json::from_str::<serde_json::Value>(&text) {
+                for loc in d["records"]["location"].as_array().cloned().unwrap_or_default() {
+                    if loc["locationName"].as_str() != Some("桃園市") { continue; }
+                    for h in loc["hazardConditions"]["hazards"].as_array().cloned().unwrap_or_default() {
+                        features.push(serde_json::json!({
+                            "type": "Feature",
+                            "properties": {
+                                "phenomena": h["info"]["phenomena"],
+                                "significance": h["info"]["significance"],
+                                "description": format!("{}{}",
+                                    h["info"]["phenomena"].as_str().unwrap_or(""),
+                                    h["info"]["significance"].as_str().unwrap_or("")),
+                                "issue_time": "",
+                                "start_time": h["validTime"]["startTime"],
+                                "end_time": h["validTime"]["endTime"],
+                                "text": "", "dataset": "W-C0033-001"
+                            },
+                            "geometry": district_geometry(app, None)
+                        }));
+                    }
+                }
+            }
+        }
+    }
+    let message = if features.is_empty() {
+        "桃園市目前無生效天氣警特報".to_string()
+    } else {
+        let names: Vec<String> = features.iter().map(|f| format!("{}{}",
+            f["properties"]["phenomena"].as_str().unwrap_or(""),
+            f["properties"]["significance"].as_str().unwrap_or(""))).collect();
+        format!("桃園市生效警特報 {} 則：{}", features.len(), names.join("、"))
+    };
+    Ok(serde_json::json!({
+        "type": "FeatureCollection", "features": features,
+        "message": message, "fetched_at_unix": now_unix(),
+        "source": "中央氣象署天氣警特報（W-C0033-001/002），範圍為全市"
+    }).to_string())
+}
+
+async fn cwa_warnings_geojson(State(app): State<Arc<App>>) -> impl IntoResponse {
+    {
+        let cache = app.warn_cache.lock().unwrap();
+        if let Some((at, body)) = &*cache {
+            if at.elapsed() < std::time::Duration::from_secs(1800) {
+                return ([(header::CONTENT_TYPE, "application/geo+json")], body.clone()).into_response();
+            }
+        }
+    }
+    match build_warnings_geojson(&app).await {
+        Ok(body) => {
+            *app.warn_cache.lock().unwrap() = Some((Instant::now(), body.clone()));
+            ([(header::CONTENT_TYPE, "application/geo+json")], body).into_response()
+        }
+        Err(e) => {
+            let cache = app.warn_cache.lock().unwrap();
+            if let Some((_, body)) = &*cache {
+                return ([(header::CONTENT_TYPE, "application/geo+json")], body.clone()).into_response();
+            }
+            (StatusCode::BAD_GATEWAY, Json(serde_json::json!({"detail": e}))).into_response()
+        }
+    }
+}
+
 async fn index() -> Html<&'static str> { Html(include_str!("index.html")) }
 async fn villages_geojson(State(app): State<Arc<App>>) -> impl IntoResponse {
     ([(header::CONTENT_TYPE, "application/geo+json")], app.villages_geojson.clone())
@@ -630,6 +816,8 @@ async fn main() {
         .route("/api/villages.geojson", get(villages_geojson))
         .route("/api/shelters.geojson", get(shelters_geojson))
         .route("/api/alerts.geojson", get(alerts_geojson))
+        .route("/api/pop.geojson", get(pop_geojson))
+        .route("/api/cwa-warnings.geojson", get(cwa_warnings_geojson))
         .with_state(app);
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await.expect("bind");
     eprintln!("taoyuan-impact listening 127.0.0.1:{port}");

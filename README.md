@@ -51,12 +51,17 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
 | GET | `/api/rain-impact?threshold=20` | 未來1小時 >門檻 mm 區域 GeoJSON + 面積/門牌/人口/里別/最大雨量/預報時間 |
 | GET | `/api/villages.geojson` | 里界圖層（529 里，properties: district/village/population/households） |
 | GET | `/api/shelters.geojson` | 避難所圖層（405 處，properties: name/address/capacity/disaster_types） |
+| GET | `/api/alerts.geojson` | NCDR 即時示警範圍（桃園相關，快取10分鐘） |
+| GET | `/api/pop.geojson?range=3d\|week` | CWA 鄉鎮降雨機率（13區，F-D0047-005/007，快取30分鐘） |
+| GET | `/api/cwa-warnings.geojson` | CWA 天氣警特報（桃園市，W-C0033-001/002，快取30分鐘） |
 
 ## 資料來源
 
 - 門牌：桃園資料開放平台「桃園市門牌位置坐標資料」（民政局）
 - 人口：內政部戶政司村里人口（ODRP014）+ 國土測繪中心村里界圖
 - 降雨預報：中央氣象署 F-B0046-001 未來1小時雷達定量降雨預報格點
+- 雷達回波：中央氣象署 CV1_3600.png（免金鑰）；鄉鎮降雨機率 F-D0047-005/007；
+  天氣警特報 W-C0033-001/002（需授權碼，經環境變數注入）
 - 資料檔取得與放置方式見 `data/README.md`
 
 ## 精度限制
@@ -100,3 +105,20 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
   `updated_at`/`active_alerts`/`message`）。CAP 多數僅有鄉鎮 geocode
   無 polygon，此時以該區村里界組 MultiPolygon 呈現
   （`geometry_source: district-villages`）；有 polygon/circle 者用原始範圍。
+- **雷達回波圖層**：中央氣象署雷達整合回波圖（免金鑰，
+  `https://www.cwa.gov.tw/Data/radar/CV1_3600.png`，約每 10 分鐘更新），
+  Leaflet imageOverlay 疊加（bounds 經緯度 [117,20]-[124.5,27.5]），
+  透明度可調，色階為圖內建 dBZ。
+- **鄉鎮降雨機率圖層**：中央氣象署鄉鎮天氣預報，桃園 13 區界著色
+  （藍色階 0-100%），時段可選。未來3天 3 小時降雨機率（F-D0047-005，
+  32 時段）／未來1週 12 小時降雨機率（F-D0047-007，15 時段）切換，
+  點擊顯示該區該時段降雨機率。`GET /api/pop.geojson?range=3d|week`
+  （快取 30 分鐘；回傳含 `periods` 時段表，各區 `properties.pop` 為
+  對應時段機率陣列）。註：氣象署無公開 QPF 雨量格點
+  （F-B0046 僅 001 未來1小時），鄉鎮預報僅降雨機率、無雨量 mm。
+- **天氣警特報圖層**：中央氣象署天氣警特報 W-C0033-002（特報全文+
+  影響地區，篩含桃園市）為主、W-C0033-001（縣市警特報清單）為輔，
+  依現象著色（豪雨紅/大雨橘/颱風深紅/強風藍/低溫紫/濃霧灰），
+  點擊顯示生效/到期與特報全文。`GET /api/cwa-warnings.geojson`
+  （快取 30 分鐘；回傳含 `message`）。警特報以縣市為單位，
+  範圍呈現為全市，非鄉鎮級。
