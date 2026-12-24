@@ -157,6 +157,7 @@ struct App {
     pop_cache: Mutex<Option<(Instant, String, String)>>, // CWA 鄉鎮降雨機率快取 30 分鐘（range, body）
     warn_cache: Mutex<Option<(Instant, String)>>, // CWA 警特報快取 30 分鐘
     radar_cache: Mutex<Option<(Instant, Vec<u8>)>>, // 雷達回波校正圖快取 5 分鐘
+    iow_cache: Mutex<HashMap<String, (Instant, String)>>, // IoW 圖層快取（kind -> body，10 分鐘）
 }
 
 // Douglas-Peucker 簡化（容差單位：度），供里界圖層控制檔案大小
@@ -378,7 +379,7 @@ fn load_app() -> App {
     eprintln!("loaded {} address points, {} villages, {} shelters, {} flood shelters, {} resources, conservation {}",
               points.len(), villages.len(), shelters, flood_shelters, resources.len(), cons_counts);
     let evac_maps_dir = format!("{data_dir}/evac-maps");
-    App { points, grid, villages, villages_geojson, shelters_geojson, shelters, flood_shelters_geojson, flood_shelters, resources, conservation, conservation_layers, evac_maps_dir, alerts_cache: Mutex::new(None), pop_cache: Mutex::new(None), warn_cache: Mutex::new(None), radar_cache: Mutex::new(None) }
+    App { points, grid, villages, villages_geojson, shelters_geojson, shelters, flood_shelters_geojson, flood_shelters, resources, conservation, conservation_layers, evac_maps_dir, alerts_cache: Mutex::new(None), pop_cache: Mutex::new(None), warn_cache: Mutex::new(None), radar_cache: Mutex::new(None), iow_cache: Mutex::new(HashMap::new()) }
 }
 
 #[derive(Deserialize)]
@@ -1110,6 +1111,102 @@ async fn water_stations_geojson(State(app): State<Arc<App>>) -> impl IntoRespons
     }
 }
 
+
+// ===== 水利署 IoW 水資源物聯網圖層 =====
+// iot.wra.gov.tw 水文開放資料 API v2。2026-12-24 實測（桃園市）：
+// 河川/區排水位站 128 站、閘門 5 站、地下水位 43 站免驗證且時間戳即時；
+// 都市淹水感知器（uswg）與集水區雨量（precipitation）回 401，需會員驗證，待申請；
+// 堤防結構安全/沖刷深度/揚塵桃園無測站；累計流量為事業放流累計，非防汛圖層不納入；
+// 二維淹水圖層資料停 2023-08 且為中部範圍，不呈現；民生公共物聯網 STA 無法連線（服務結束）。
+// 服務端快取 10 分鐘；抓取失敗回舊快取。
+async fn build_iow_geojson(kind: &str) -> Result<String, String> {
+    let (ep, label) = match kind {
+        "river" => ("river", "河川/區排水位站"),
+        "watergate" => ("watergate", "閘門"),
+        "groundwater" => ("groundwaterlevel", "地下水位"),
+        _ => return Err("unknown iow kind".into()),
+    };
+    let url = format!("https://iot.wra.gov.tw/{ep}/stations?countyName=%E6%A1%83%E5%9C%92%E5%B8%82");
+    let text = curl_text(&url).await.ok_or("IoW fetch failed")?;
+    let arr: Vec<serde_json::Value> = serde_json::from_str(&text)
+        .map_err(|_| "IoW response not station list".to_string())?;
+    let mut features = Vec::new();
+    let mut latest = String::new();
+    let mut fresh = 0usize;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
+    for st in &arr {
+        let (Some(lat), Some(lon)) = (st["Latitude"].as_f64(), st["Longtiude"].as_f64()) else { continue };
+        let mut meas = Vec::new();
+        let mut st_latest = String::new();
+        for m in st["Measurements"].as_array().cloned().unwrap_or_default() {
+            let ts = m["TimeStamp"].as_str().unwrap_or("").to_string();
+            if ts.starts_with("0001") { continue; }
+            if ts > st_latest { st_latest = ts.clone(); }
+            meas.push(serde_json::json!({
+                "name": m["Name"], "value": m["Value"],
+                "unit": m["SIUnit"], "timestamp": ts,
+            }));
+        }
+        if st_latest > latest { latest = st_latest.clone(); }
+        // 新鮮度：最新測值在 1 小時內（ISO8601 +08:00 以字串轉 epoch 近似比較）
+        let fresh_st = parse_iso8601_epoch(&st_latest)
+            .map(|e| now - e < 3600 && e - now < 3600).unwrap_or(false);
+        if fresh_st { fresh += 1; }
+        features.push(serde_json::json!({
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [lon, lat]},
+            "properties": {
+                "name": st["Name"], "station_id": st["StationId"],
+                "town": st["TownName"], "basin": st["BasinName"],
+                "admin": st["AdminName"], "measurements": meas,
+                "latest_timestamp": st_latest, "fresh": fresh_st,
+            }
+        }));
+    }
+    let total = features.len();
+    Ok(serde_json::json!({
+        "type": "FeatureCollection", "features": features,
+        "kind": kind, "label": label, "total": total, "fresh_1h": fresh,
+        "latest_timestamp": latest,
+        "source": "經濟部水利署水資源物聯網 IoW（iot.wra.gov.tw）水文開放資料 API v2",
+        "message": format!("{label} {total} 站（1 小時內有測值 {fresh} 站），最新測值 {latest}"),
+    }).to_string())
+}
+
+// ISO8601 "2026-12-24T23:00:00+08:00" -> epoch 秒（僅供新鮮度判斷）
+fn parse_iso8601_epoch(s: &str) -> Option<i64> {
+    let d: Vec<i64> = s.get(0..10)?.split('-').filter_map(|x| x.parse().ok()).collect();
+    let t: Vec<i64> = s.get(11..19)?.split(':').filter_map(|x| x.parse().ok()).collect();
+    if d.len() != 3 || t.len() != 3 { return None; }
+    Some(days_from_civil(d[0], d[1], d[2]) * 86400 + t[0] * 3600 + t[1] * 60 + t[2] - 8 * 3600)
+}
+
+async fn iow_geojson(State(app): State<Arc<App>>, Path(kind): Path<String>) -> impl IntoResponse {
+    let kind = kind.strip_suffix(".geojson").unwrap_or(&kind).to_string();
+    {
+        let cache = app.iow_cache.lock().unwrap();
+        if let Some((at, body)) = cache.get(&kind) {
+            if at.elapsed() < std::time::Duration::from_secs(600) {
+                return ([(header::CONTENT_TYPE, "application/geo+json")], body.clone()).into_response();
+            }
+        }
+    }
+    match build_iow_geojson(&kind).await {
+        Ok(body) => {
+            app.iow_cache.lock().unwrap().insert(kind, (Instant::now(), body.clone()));
+            ([(header::CONTENT_TYPE, "application/geo+json")], body).into_response()
+        }
+        Err(e) => {
+            let cache = app.iow_cache.lock().unwrap();
+            if let Some((_, body)) = cache.get(&kind) {
+                return ([(header::CONTENT_TYPE, "application/geo+json")], body.clone()).into_response();
+            }
+            (StatusCode::BAD_GATEWAY, Json(serde_json::json!({"detail": e}))).into_response()
+        }
+    }
+}
+
 async fn health(State(app): State<Arc<App>>) -> Json<serde_json::Value> {
     Json(serde_json::json!({"status":"ok","address_points":app.points.len(),"villages":app.villages.len(),"shelters":app.shelters,"flood_shelters":app.flood_shelters,"resources":app.resources.len(),"conservation":app.conservation["counts"].clone()}))
 }
@@ -1141,6 +1238,7 @@ async fn main() {
         .route("/api/pop.geojson", get(pop_geojson))
         .route("/api/cwa-warnings.geojson", get(cwa_warnings_geojson))
         .route("/api/radar.png", get(radar_png))
+        .route("/api/iow/{kind}", get(iow_geojson))
         .with_state(app);
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await.expect("bind");
     eprintln!("taoyuan-impact listening 127.0.0.1:{port}");

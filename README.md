@@ -68,6 +68,7 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
 | GET | `/api/radar.png` | CWA 雷達回波透明圖層 O-A0058-005，服務端 Mercator 校正（快取5分鐘） |
 | GET | `/api/pop.geojson?range=3d\|week` | CWA 鄉鎮降雨機率（13區，F-D0047-005/007，快取30分鐘） |
 | GET | `/api/cwa-warnings.geojson` | CWA 天氣警特報（桃園市颱風/降雨，W-C0033-001/002，快取30分鐘） |
+| GET | `/api/iow/river.geojson`、`/api/iow/watergate.geojson`、`/api/iow/groundwater.geojson` | 水利署 IoW 即時測值（河川水位/閘門/地下水位，桃園，快取10分鐘） |
 
 ## 資料來源
 
@@ -209,3 +210,15 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
   點擊顯示站名/水系/位置/一級與二級警戒水位（公尺）。
   `GET /api/water-stations.geojson`（或 layers.geojson?layer=water-stations）。
   註：警戒水位為計畫表定值，非即時水位；部分站水系欄原表空白。
+
+- **水利署 IoW 即時感測圖層**：圖層勾選「河川/區排水位站即時水位（水利署 IoW）」
+  「閘門即時開度/水位（水利署 IoW）」「地下水位站（水利署 IoW）」載入
+  經濟部水利署水資源物聯網（iot.wra.gov.tw）水文開放資料 API v2 即時測值，
+  點擊顯示站名/區/水系/測值與時間/管理單位；測值逾 1 小時者灰色標示。
+  `GET /api/iow/river.geojson`（河川/區排水位站，桃園約 128 站）、
+  `GET /api/iow/watergate.geojson`（閘門，約 5 站，開度 % 與內外水位）、
+  `GET /api/iow/groundwater.geojson`（地下水位，約 43 站），服務端快取 10 分鐘。
+  註（2026-12-24 實測）：都市淹水感知器與集水區雨量端點回 401，需 IoW
+  會員驗證，待申請後再介接；堤防結構安全/沖刷深度/揚塵桃園無測站；
+  二維淹水圖層資料停於 2023-08 且為中部範圍，未呈現；
+  民生公共物聯網 STA 無法連線（服務結束），未介接。

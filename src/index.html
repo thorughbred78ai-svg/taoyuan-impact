@@ -168,6 +168,10 @@
      <div class="label" id="cwawarn-info"></div>
      <div class="label">來源：中央氣象署 W-C0033-001/002，僅顯示颱風/降雨相關警特報；以縣市為單位，範圍呈現為全市</div>
    </div>
+   <label><input type="checkbox" id="layer-iow-river"> 河川/區排水位站即時水位（水利署 IoW）</label><br>
+   <label><input type="checkbox" id="layer-iow-watergate"> 閘門即時開度/水位（水利署 IoW）</label><br>
+   <label><input type="checkbox" id="layer-iow-groundwater"> 地下水位站（水利署 IoW）</label>
+   <div class="label">來源：水利署水資源物聯網 IoW 即時測值（勾選載入，服務端快取10分鐘）；都市淹水感知器需會員驗證，待申請</div>
    <div class="label" id="layer-msg"></div>
   </div>
   <div class="card">
@@ -711,6 +715,41 @@ document.getElementById('evac-q').addEventListener('input',()=>{
   clearTimeout(evacTimer);evacTimer=setTimeout(evacSearch,250);
 });
 evacSearch();
+
+// 水利署 IoW 圖層（勾選才載入，每次勾選重抓）
+const IOW_STYLE={
+  river:{color:'#2471a3',label:'河川/區排水位站'},
+  watergate:{color:'#b9770e',label:'閘門'},
+  groundwater:{color:'#6c3483',label:'地下水位站'}};
+const iowLayers={};
+for(const kind of Object.keys(IOW_STYLE)){
+  document.getElementById('layer-iow-'+kind).onchange=async e=>{
+    if(e.target.checked){
+      layerMsg.textContent=IOW_STYLE[kind].label+'載入中…';
+      try{
+        const gj=await fetch('/api/iow/'+kind+'.geojson')
+          .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});
+        if(iowLayers[kind])map.removeLayer(iowLayers[kind]);
+        iowLayers[kind]=L.geoJSON(gj,{
+          pointToLayer:(f,latlng)=>L.circleMarker(latlng,{
+            radius:6,color:'#fff',weight:1,
+            fillColor:f.properties.fresh?IOW_STYLE[kind].color:'#95a5a6',
+            fillOpacity:0.9}),
+          onEachFeature:(f,l)=>{const p=f.properties;
+            const meas=(p.measurements||[]).map(m=>esc(m.name)+' '+
+              (m.value!=null?m.value:'—')+' '+esc(m.unit||'')+
+              '（'+esc(String(m.timestamp).replace('T',' ').slice(0,16))+'）').join('<br>');
+            l.bindPopup('<b>'+esc(IOW_STYLE[kind].label)+'｜'+esc(p.name)+'</b><br>'+
+              esc(p.town||'')+(p.basin?'｜'+esc(p.basin):'')+'<br>'+meas+
+              '<br>管理單位：'+esc(p.admin||'')+
+              '<br>來源：水利署 IoW 即時測值'+(p.fresh?'':'（測值已逾1小時，灰色）'),
+              {maxWidth:360});}}).addTo(map);
+        layerMsg.textContent=gj.message||'';
+      }catch(err){layerMsg.textContent=IOW_STYLE[kind].label+'載入失敗：'+err;
+        e.target.checked=false;return;}
+    }else if(iowLayers[kind]){map.removeLayer(iowLayers[kind]);}
+  };
+}
 </script>
 </body>
 </html>
