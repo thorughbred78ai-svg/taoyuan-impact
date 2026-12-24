@@ -140,9 +140,17 @@ fn twd97_to_wgs84(x: f64, y: f64) -> Pt {
 
 struct Village { town: String, name: String, pop: i64, households: i64, ring: Vec<Pt>, bbox: [f64;4], area: f64 }
 
+// 門牌點定點壓縮：經緯度 x1e7 存 i32（解析度約 1.1cm，計數結果不變），
+// 依 0.01 度格排序後以 ranges 索引，取代 f64 點陣 + grid Vec<u32>。
+type SPt = (i32, i32);
+const PSCALE: f64 = 10_000_000.0;
+fn spt(p: Pt) -> SPt { ((p.0 * PSCALE).round() as i32, (p.1 * PSCALE).round() as i32) }
+fn unspt(p: SPt) -> Pt { (p.0 as f64 / PSCALE, p.1 as f64 / PSCALE) }
+fn cell_of(p: SPt) -> (i32, i32) { (p.0.div_euclid(100_000), p.1.div_euclid(100_000)) }
+
 struct App {
-    points: Vec<Pt>,
-    grid: HashMap<(i32,i32), Vec<u32>>, // 0.01 度格桶
+    points: Vec<SPt>, // 依格排序
+    grid: HashMap<(i32,i32), (u32,u32)>, // 0.01 度格 -> points 範圍 [start, end)
     villages: Vec<Village>,
     villages_geojson: String, // 里界圖層（簡化座標，啟動時預建）
     shelters_geojson: String, // 避難所圖層（檔案不存在時為空 FeatureCollection）
@@ -194,11 +202,11 @@ impl App {
     fn points_in_bbox(&self, b: [f64;4]) -> impl Iterator<Item = Pt> + '_ {
         let (x0, y0) = ((b[0]*100.0).floor() as i32, (b[1]*100.0).floor() as i32);
         let (x1, y1) = ((b[2]*100.0).floor() as i32, (b[3]*100.0).floor() as i32);
-        let mut idx: Vec<u32> = Vec::new();
+        let mut ranges: Vec<(u32,u32)> = Vec::new();
         for gx in x0..=x1 { for gy in y0..=y1 {
-            if let Some(v) = self.grid.get(&(gx,gy)) { idx.extend_from_slice(v); }
+            if let Some(r) = self.grid.get(&(gx,gy)) { ranges.push(*r); }
         }}
-        idx.into_iter().map(move |i| self.points[i as usize])
+        ranges.into_iter().flat_map(move |(a, b)| (a..b).map(move |i| unspt(self.points[i as usize])))
     }
     fn households_polygon(&self, ring: &[Pt]) -> i64 {
         let b = bbox(ring);
@@ -296,40 +304,49 @@ fn build_conservation_layers(villages: &[Village], cons: &serde_json::Value) -> 
 fn load_app() -> App {
     let home = std::env::var("HOME").unwrap_or_default();
     let data_dir = std::env::var("DATA_DIR").unwrap_or_else(|_| format!("{home}/projects/taoyuan-impact/data"));
-    // 門牌 CSV：最後兩欄 橫座標,縱座標
-    let csv = std::fs::read_to_string(format!("{data_dir}/taoyuan_address_11511.csv")).expect("address csv");
-    let mut points: Vec<Pt> = Vec::with_capacity(1_200_000);
-    for line in csv.lines().skip(1) {
+    // 門牌 CSV：最後兩欄 橫座標,縱座標（串流逐行讀，避免 91MB 全文常駐/峰值）
+    use std::io::BufRead;
+    let csv_file = std::fs::File::open(format!("{data_dir}/taoyuan_address_11511.csv")).expect("address csv");
+    let mut points: Vec<SPt> = Vec::with_capacity(1_200_000);
+    for line in std::io::BufReader::new(csv_file).lines().skip(1) {
+        let Ok(line) = line else { continue };
         let mut it = line.rsplitn(3, ',');
         let (Some(ys), Some(xs)) = (it.next(), it.next()) else { continue };
         if let (Ok(x), Ok(y)) = (xs.trim().parse::<f64>(), ys.trim().parse::<f64>()) {
-            if x > 100_000.0 && y > 2_000_000.0 { points.push(twd97_to_wgs84(x, y)); }
+            if x > 100_000.0 && y > 2_000_000.0 { points.push(spt(twd97_to_wgs84(x, y))); }
         }
     }
-    let mut grid: HashMap<(i32,i32), Vec<u32>> = HashMap::new();
-    for (i, p) in points.iter().enumerate() {
-        grid.entry(((p.0*100.0).floor() as i32, (p.1*100.0).floor() as i32)).or_default().push(i as u32);
+    points.shrink_to_fit();
+    points.sort_unstable_by_key(|&p| cell_of(p));
+    let mut grid: HashMap<(i32,i32), (u32,u32)> = HashMap::new();
+    for (i, &p) in points.iter().enumerate() {
+        let e = grid.entry(cell_of(p)).or_insert((i as u32, i as u32));
+        e.1 = i as u32 + 1;
     }
-    // 村里人口 GeoJSON
-    let gj: serde_json::Value = serde_json::from_slice(
-        &std::fs::read(format!("{data_dir}/taoyuan_population_village_11511.geojson")).expect("pop geojson")
-    ).expect("geojson parse");
+    // 村里人口 GeoJSON（型別化解析，避免 serde_json::Value 全樹峰值）
+    #[derive(Deserialize)]
+    struct PopFC { features: Vec<PopF> }
+    #[derive(Deserialize)]
+    struct PopF { properties: PopProps, geometry: PopGeom }
+    #[derive(Deserialize)]
+    struct PopProps {
+        #[serde(rename = "P_CNT", default)] p_cnt: i64,
+        #[serde(rename = "H_CNT", default)] h_cnt: i64,
+        #[serde(rename = "TOWNNAME", default)] town: String,
+        #[serde(rename = "VILLNAME", default)] name: String,
+    }
+    #[derive(Deserialize)]
+    struct PopGeom { coordinates: Vec<Vec<Pt>> }
+    let pop_file = std::fs::File::open(format!("{data_dir}/taoyuan_population_village_11511.geojson")).expect("pop geojson");
+    let gj: PopFC = serde_json::from_reader(std::io::BufReader::new(pop_file)).expect("geojson parse");
     let mut villages = Vec::new();
-    for f in gj["features"].as_array().cloned().unwrap_or_default() {
-        let props = &f["properties"];
-        let pop = props["P_CNT"].as_i64().unwrap_or(0);
-        let households = props["H_CNT"].as_i64().unwrap_or(0);
-        let town = props["TOWNNAME"].as_str().unwrap_or("").to_string();
-        let name = props["VILLNAME"].as_str().unwrap_or("").to_string();
-        if let Some(rings) = f["geometry"]["coordinates"].as_array() {
-            if let Some(outer) = rings.first().and_then(|r| r.as_array()) {
-                let ring: Vec<Pt> = outer.iter().filter_map(|c| {
-                    let a = c.as_array()?; Some((a.first()?.as_f64()?, a.get(1)?.as_f64()?))
-                }).collect();
-                if ring.len() >= 3 {
-                    let area = area_m2(&ring);
-                    villages.push(Village { town, name, pop, households, bbox: bbox(&ring), ring, area });
-                }
+    for f in gj.features {
+        if let Some(ring) = f.geometry.coordinates.into_iter().next() {
+            if ring.len() >= 3 {
+                let area = area_m2(&ring);
+                villages.push(Village { town: f.properties.town, name: f.properties.name,
+                    pop: f.properties.p_cnt, households: f.properties.h_cnt,
+                    bbox: bbox(&ring), ring, area });
             }
         }
     }
@@ -1529,9 +1546,48 @@ async fn health(State(app): State<Arc<App>>) -> Json<serde_json::Value> {
     Json(serde_json::json!({"status":"ok","address_points":app.points.len(),"villages":app.villages.len(),"shelters":app.shelters,"flood_shelters":app.flood_shelters,"resources":app.resources.len(),"conservation":app.conservation["counts"].clone()}))
 }
 
-#[tokio::main]
+#[cfg(target_os = "linux")]
+fn malloc_trim() {
+    extern "C" { fn malloc_trim(pad: usize) -> i32; }
+    unsafe { malloc_trim(0); }
+}
+#[cfg(not(target_os = "linux"))]
+fn malloc_trim() {}
+
+#[tokio::main(flavor = "multi_thread", worker_threads = 2)]
 async fn main() {
     let app = Arc::new(load_app());
+    malloc_trim(); // 歸還啟動解析峰值（CSV/GeoJSON 暫存）給 OS
+    // 週期清理過期快取並歸還 allocator 空閒頁，避免 RSS 只升不降
+    {
+        let app = app.clone();
+        tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(std::time::Duration::from_secs(600)).await;
+                let expired = |at: &Instant, ttl: u64| at.elapsed() > std::time::Duration::from_secs(ttl);
+                if app.alerts_cache.lock().unwrap().as_ref().is_some_and(|(at, _)| expired(at, 600)) {
+                    *app.alerts_cache.lock().unwrap() = None;
+                }
+                if app.pop_cache.lock().unwrap().as_ref().is_some_and(|(at, _, _)| expired(at, 1800)) {
+                    *app.pop_cache.lock().unwrap() = None;
+                }
+                if app.warn_cache.lock().unwrap().as_ref().is_some_and(|(at, _)| expired(at, 1800)) {
+                    *app.warn_cache.lock().unwrap() = None;
+                }
+                if app.radar_cache.lock().unwrap().as_ref().is_some_and(|(at, _)| expired(at, 300)) {
+                    *app.radar_cache.lock().unwrap() = None;
+                }
+                app.iow_cache.lock().unwrap().retain(|_, (at, _)| !expired(at, 600));
+                if app.rain_cache.lock().unwrap().as_ref().is_some_and(|(at, _)| expired(at, 600)) {
+                    *app.rain_cache.lock().unwrap() = None;
+                }
+                if app.water_alerts_cache.lock().unwrap().as_ref().is_some_and(|(at, _)| expired(at, 600)) {
+                    *app.water_alerts_cache.lock().unwrap() = None;
+                }
+                malloc_trim();
+            }
+        });
+    }
     let port: u16 = std::env::var("PORT").ok().and_then(|s| s.parse().ok()).unwrap_or(8888);
     let router = Router::new()
         .route("/", get(index))

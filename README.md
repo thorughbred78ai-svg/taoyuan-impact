@@ -20,8 +20,11 @@
   附錄8 水災避難據點獨立圖層（295 處，定位 292 處）；
   附錄11 水位站及警戒水位圖層（111 站，一/二級警戒水位）
 - 啟動載入桃園門牌約 111 萬點（TWD97→WGS84 自行反算）+ 529 村里人口，
-  grid bucket 空間索引，常駐記憶體約 71MB，取代原 Docker 三容器
-  （Dash/FastAPI/PostGIS 約 223MiB）
+  grid 空間索引，常駐記憶體約 22MB（2026-12-25 優化：門牌點 i32 定點壓縮
+  ×1e7 並依格排序以 ranges 索引、CSV 串流逐行讀取、村里 GeoJSON 型別化解析、
+  tokio worker 2、啟動後與每 10 分鐘 malloc_trim 並清理過期快取；
+  優化前約 74MB、啟動峰值 158MB → 優化後 RSS 約 22MB、峰值約 21MB，
+  計算結果不變），取代原 Docker 三容器（Dash/FastAPI/PostGIS 約 223MiB）
 
 ## 架構
 
