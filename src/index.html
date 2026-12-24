@@ -70,7 +70,7 @@
      </div>
      <div class="label">來源：經濟部水利署第三代淹水潛勢圖（2022/08/15上架，定量降雨情境模擬，僅供防災整備參考，非即時淹水預報）</div>
    </div>
-   <label><input type="checkbox" id="layer-alerts"> 即時示警範圍（NCDR）</label>
+   <label><input type="checkbox" id="layer-alerts"> 即時示警範圍（NCDR，降雨/颱風）</label>
    <div id="alerts-controls" style="display:none;margin-top:4px">
      <div style="font-size:12px;line-height:1.7">
        <span style="background:#7b241c;padding:0 8px;border:1px solid #999"></span> Extreme<br>
@@ -79,14 +79,14 @@
        <span style="background:#f1c40f;padding:0 8px;border:1px solid #999"></span> Minor
      </div>
      <div class="label" id="alerts-info"></div>
-     <div class="label">來源：民生示警公開資料平台（NCDR）公開 feed；鄉鎮級示警以該區村里界呈現範圍</div>
+     <div class="label">來源：民生示警公開資料平台（NCDR）公開 feed，僅顯示降雨/淹水/颱風相關示警；鄉鎮級示警以該區村里界呈現範圍</div>
    </div>
    <label><input type="checkbox" id="layer-radar"> 雷達回波（氣象署）</label>
    <div id="radar-controls" style="display:none;margin-top:4px">
      <div class="label">透明度 <span id="radar-op-val">0.6</span></div>
      <input type="range" id="radar-opacity" min="0.1" max="1" step="0.05" value="0.6">
      <div class="label" id="radar-info"></div>
-     <div class="label">來源：中央氣象署雷達整合回波圖（約每10分鐘更新，色階為圖內建 dBZ）</div>
+     <div class="label">來源：中央氣象署雷達整合回波透明圖層 O-A0058-005（約每10分鐘更新，服務端 Mercator 校正後疊加）</div>
    </div><br>
    <label><input type="checkbox" id="layer-pop"> 鄉鎮降雨機率（氣象署）</label>
    <div id="pop-controls" style="display:none;margin-top:4px">
@@ -106,10 +106,10 @@
      <div class="label" id="pop-info"></div>
      <div class="label">來源：中央氣象署鄉鎮天氣預報 F-D0047-005/007；鄉鎮預報僅降雨機率，無雨量 mm</div>
    </div><br>
-   <label><input type="checkbox" id="layer-cwawarn"> 天氣警特報（氣象署）</label>
+   <label><input type="checkbox" id="layer-cwawarn"> 天氣警特報（氣象署，颱風/降雨）</label>
    <div id="cwawarn-controls" style="display:none;margin-top:4px">
      <div class="label" id="cwawarn-info"></div>
-     <div class="label">來源：中央氣象署 W-C0033-001/002；警特報以縣市為單位，範圍呈現為全市</div>
+     <div class="label">來源：中央氣象署 W-C0033-001/002，僅顯示颱風/降雨相關警特報；以縣市為單位，範圍呈現為全市</div>
    </div>
    <div class="label" id="layer-msg"></div>
   </div>
@@ -347,7 +347,8 @@ document.getElementById('layer-alerts').onchange=async e=>{
     if(gj.features&&gj.features.length)map.fitBounds(alertsLayer.getBounds());
   }catch(err){info.textContent='示警載入失敗：'+err;e.target.checked=false;controls.style.display='none';}
 };
-// 雷達回波圖層（CWA 免key圖資，imageOverlay；bounds 經緯度 [117,20]-[124.5,27.5]）
+// 雷達回波圖層（CWA O-A0058-005 透明圖層，官方範圍 115–126.5°E/17.75–29.25°N；
+// 服務端 /api/radar.png 已逐列重投影至 Web Mercator，bounds 與官方範圍一致）
 let radarLayer=null;
 document.getElementById('layer-radar').onchange=e=>{
   const controls=document.getElementById('radar-controls');
@@ -355,8 +356,8 @@ document.getElementById('layer-radar').onchange=e=>{
   if(e.target.checked){
     if(radarLayer)map.removeLayer(radarLayer);
     radarLayer=L.imageOverlay(
-      'https://www.cwa.gov.tw/Data/radar/CV1_3600.png?t='+Date.now(),
-      [[20,117],[27.5,124.5]],
+      '/api/radar.png?t='+Date.now(),
+      [[17.75,115],[29.25,126.5]],
       {opacity:parseFloat(document.getElementById('radar-opacity').value),interactive:false});
     radarLayer.addTo(map);
     document.getElementById('radar-info').textContent='圖資載入時間 '+new Date().toLocaleString('zh-TW');

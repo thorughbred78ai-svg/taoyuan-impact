@@ -150,6 +150,7 @@ struct App {
     alerts_cache: Mutex<Option<(Instant, String)>>, // NCDR 示警 GeoJSON 快取 10 分鐘
     pop_cache: Mutex<Option<(Instant, String, String)>>, // CWA 鄉鎮降雨機率快取 30 分鐘（range, body）
     warn_cache: Mutex<Option<(Instant, String)>>, // CWA 警特報快取 30 分鐘
+    radar_cache: Mutex<Option<(Instant, Vec<u8>)>>, // 雷達回波校正圖快取 5 分鐘
 }
 
 // Douglas-Peucker 簡化（容差單位：度），供里界圖層控制檔案大小
@@ -289,7 +290,7 @@ fn load_app() -> App {
         Err(_) => ("{\"type\":\"FeatureCollection\",\"features\":[]}".to_string(), 0),
     };
     eprintln!("loaded {} address points, {} villages, {} shelters", points.len(), villages.len(), shelters);
-    App { points, grid, villages, villages_geojson, shelters_geojson, shelters, alerts_cache: Mutex::new(None), pop_cache: Mutex::new(None), warn_cache: Mutex::new(None) }
+    App { points, grid, villages, villages_geojson, shelters_geojson, shelters, alerts_cache: Mutex::new(None), pop_cache: Mutex::new(None), warn_cache: Mutex::new(None), radar_cache: Mutex::new(None) }
 }
 
 #[derive(Deserialize)]
@@ -455,6 +456,19 @@ async fn curl_text(url: &str) -> Option<String> {
     Some(String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
+async fn curl_bytes(url: &str) -> Option<Vec<u8>> {
+    let out = tokio::process::Command::new("curl")
+        .args(["-sL", "-m", "30", url]).output().await.ok()?;
+    if out.stdout.is_empty() { return None; }
+    Some(out.stdout)
+}
+
+// 防汛相關示警/警特報篩選（Frank 指定：只顯示降雨及颱風；
+// 土石流、強風、低溫、地震、道路封閉、水庫放流等排除）
+fn flood_related(name: &str) -> bool {
+    ["颱風", "降雨", "豪雨", "大雨", "淹水", "雷雨"].iter().any(|k| name.contains(k))
+}
+
 fn district_geometry(app: &App, town: Option<&str>) -> serde_json::Value {
     let polys: Vec<_> = app.villages.iter()
         .filter(|v| town.map(|t| v.town == t).unwrap_or(true))
@@ -502,9 +516,12 @@ async fn build_alerts_geojson(app: &App) -> Result<String, String> {
     for (id, url, xml) in &caps {
         if superseded.contains(id) { continue; }
         if tag_text(xml, "msgType") == "Cancel" { continue; }
+        let infos: Vec<String> = tag_all(xml, "info").into_iter()
+            .filter(|info| flood_related(&tag_text(info, "event"))).collect();
+        if infos.is_empty() { continue; }
         active_alerts += 1;
-        for info in tag_all(xml, "info") {
-            let event = tag_text(&info, "event");
+        for info in &infos {
+            let event = tag_text(info, "event");
             let severity = tag_text(&info, "severity");
             let headline = tag_text(&info, "headline");
             let sender = tag_text(&info, "senderName");
@@ -566,9 +583,9 @@ async fn build_alerts_geojson(app: &App) -> Result<String, String> {
         }
     }
     let message = if features.is_empty() {
-        "目前無桃園相關生效示警".to_string()
+        "目前無降雨/颱風示警".to_string()
     } else {
-        format!("桃園相關示警範圍 {} 筆（全國生效示警 {} 則）", features.len(), active_alerts)
+        format!("桃園降雨/颱風示警範圍 {} 筆（全國生效 {} 則）", features.len(), active_alerts)
     };
     Ok(serde_json::json!({
         "type": "FeatureCollection", "features": features,
@@ -703,7 +720,7 @@ async fn build_warnings_geojson(app: &App) -> Result<String, String> {
                         if l["locationName"].as_str() == Some("桃園市") { affects = true; }
                     }
                 }
-                if !affects { continue; }
+                if !affects || !flood_related(&phenomena) { continue; }
                 let info = &r["datasetInfo"];
                 features.push(serde_json::json!({
                     "type": "Feature",
@@ -729,6 +746,7 @@ async fn build_warnings_geojson(app: &App) -> Result<String, String> {
                 for loc in d["records"]["location"].as_array().cloned().unwrap_or_default() {
                     if loc["locationName"].as_str() != Some("桃園市") { continue; }
                     for h in loc["hazardConditions"]["hazards"].as_array().cloned().unwrap_or_default() {
+                        if !flood_related(h["info"]["phenomena"].as_str().unwrap_or("")) { continue; }
                         features.push(serde_json::json!({
                             "type": "Feature",
                             "properties": {
@@ -750,7 +768,7 @@ async fn build_warnings_geojson(app: &App) -> Result<String, String> {
         }
     }
     let message = if features.is_empty() {
-        "桃園市目前無生效天氣警特報".to_string()
+        "桃園市目前無颱風/降雨警特報".to_string()
     } else {
         let names: Vec<String> = features.iter().map(|f| format!("{}{}",
             f["properties"]["phenomena"].as_str().unwrap_or(""),
@@ -788,6 +806,61 @@ async fn cwa_warnings_geojson(State(app): State<Arc<App>>) -> impl IntoResponse 
     }
 }
 
+// ===== 雷達回波（CWA O-A0058-005 較大範圍透明圖層）=====
+// 官方範圍：經度 115.00–126.50、緯度 17.75–29.25，3600x3600 等經緯度線性格網
+// （格線實測間距 313px=1°，直線 118–125°E、橫線 21–27°N 吻合）。
+// Leaflet imageOverlay 以 Web Mercator 拉伸，直接疊加緯度誤差約 0.12°，
+// 故服務端逐列重投影至 Mercator 後再提供，前端 bounds 不變。
+const RADAR_URL: &str = "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Observation/O-A0058-005.png";
+const RADAR_LAT: (f64, f64) = (17.75, 29.25); // (南, 北)
+
+fn warp_radar_mercator(png: &[u8]) -> Result<Vec<u8>, String> {
+    let img = image::load_from_memory(png).map_err(|e| e.to_string())?.to_rgba8();
+    let (w, h) = img.dimensions();
+    let merc = |lat: f64| (std::f64::consts::FRAC_PI_4 + lat.to_radians() / 2.0).tan().ln();
+    let (my_top, my_bot) = (merc(RADAR_LAT.1), merc(RADAR_LAT.0));
+    let mut out = image::RgbaImage::new(w, h);
+    for y in 0..h {
+        let f = (y as f64 + 0.5) / h as f64;
+        let my = my_top - f * (my_top - my_bot);
+        let lat = (2.0 * my.exp().atan() - std::f64::consts::FRAC_PI_2).to_degrees();
+        let sy = (((RADAR_LAT.1 - lat) / (RADAR_LAT.1 - RADAR_LAT.0)) * h as f64 - 0.5)
+            .round().clamp(0.0, (h - 1) as f64) as u32;
+        for x in 0..w { out.put_pixel(x, y, *img.get_pixel(x, sy)); }
+    }
+    let mut buf = std::io::Cursor::new(Vec::new());
+    out.write_to(&mut buf, image::ImageFormat::Png).map_err(|e| e.to_string())?;
+    Ok(buf.into_inner())
+}
+
+async fn radar_png(State(app): State<Arc<App>>) -> impl IntoResponse {
+    {
+        let cache = app.radar_cache.lock().unwrap();
+        if let Some((at, body)) = &*cache {
+            if at.elapsed() < std::time::Duration::from_secs(300) {
+                return ([(header::CONTENT_TYPE, "image/png")], body.clone()).into_response();
+            }
+        }
+    }
+    let fetched = curl_bytes(RADAR_URL).await
+        .ok_or_else(|| "radar fetch failed".to_string())
+        .and_then(|raw| warp_radar_mercator(&raw));
+    match fetched {
+        Ok(body) => {
+            *app.radar_cache.lock().unwrap() = Some((Instant::now(), body.clone()));
+            ([(header::CONTENT_TYPE, "image/png")], body).into_response()
+        }
+        Err(e) => {
+            let cache = app.radar_cache.lock().unwrap();
+            if let Some((_, body)) = &*cache {
+                return ([(header::CONTENT_TYPE, "image/png")], body.clone()).into_response();
+            }
+            (StatusCode::BAD_GATEWAY,
+             Json(serde_json::json!({"detail": e}))).into_response()
+        }
+    }
+}
+
 async fn index() -> Html<&'static str> { Html(include_str!("index.html")) }
 async fn villages_geojson(State(app): State<Arc<App>>) -> impl IntoResponse {
     ([(header::CONTENT_TYPE, "application/geo+json")], app.villages_geojson.clone())
@@ -818,6 +891,7 @@ async fn main() {
         .route("/api/alerts.geojson", get(alerts_geojson))
         .route("/api/pop.geojson", get(pop_geojson))
         .route("/api/cwa-warnings.geojson", get(cwa_warnings_geojson))
+        .route("/api/radar.png", get(radar_png))
         .with_state(app);
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await.expect("bind");
     eprintln!("taoyuan-impact listening 127.0.0.1:{port}");
