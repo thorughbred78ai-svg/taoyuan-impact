@@ -91,3 +91,12 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
   WMS：`https://maps.wra.gov.tw/arcgis/services/WMS/GIC_WMS/MapServer/WMSServer`
   （圖層名如 `flood_350mm_24hr`）。此為情境模擬成果，僅供防災整備參考，
   非即時淹水預報；使用限制依「水災潛勢資料公開辦法」。
+- **即時示警範圍圖層**：民生示警公開資料平台（NCDR）公開 ATOM feed
+  （`https://alerts.ncdr.nat.gov.tw/RssAtomFeed.ashx`，免登入）+ CAP 檔。
+  服務端篩生效中示警（feed 回溯 7 天）、以 CAP references 排除已被
+  Update/Cancel 取代的舊示警，僅保留桃園相關範圍，依嚴重程度著色
+  （Extreme/Severe/Moderate/Minor），點擊顯示標題、發布單位、生效/到期、
+  說明與連結。`GET /api/alerts.geojson`（快取 10 分鐘；回傳含
+  `updated_at`/`active_alerts`/`message`）。CAP 多數僅有鄉鎮 geocode
+  無 polygon，此時以該區村里界組 MultiPolygon 呈現
+  （`geometry_source: district-villages`）；有 polygon/circle 者用原始範圍。

@@ -70,6 +70,17 @@
      </div>
      <div class="label">來源：經濟部水利署第三代淹水潛勢圖（2022/08/15上架，定量降雨情境模擬，僅供防災整備參考，非即時淹水預報）</div>
    </div>
+   <label><input type="checkbox" id="layer-alerts"> 即時示警範圍（NCDR）</label>
+   <div id="alerts-controls" style="display:none;margin-top:4px">
+     <div style="font-size:12px;line-height:1.7">
+       <span style="background:#7b241c;padding:0 8px;border:1px solid #999"></span> Extreme<br>
+       <span style="background:#c0392b;padding:0 8px;border:1px solid #999"></span> Severe<br>
+       <span style="background:#e67e22;padding:0 8px;border:1px solid #999"></span> Moderate<br>
+       <span style="background:#f1c40f;padding:0 8px;border:1px solid #999"></span> Minor
+     </div>
+     <div class="label" id="alerts-info"></div>
+     <div class="label">來源：民生示警公開資料平台（NCDR）公開 feed；鄉鎮級示警以該區村里界呈現範圍</div>
+   </div>
    <div class="label" id="layer-msg"></div>
   </div>
   <div class="card">
@@ -276,6 +287,35 @@ document.getElementById('flood-scenario').onchange=()=>{
 document.getElementById('flood-opacity').oninput=e=>{
   document.getElementById('flood-op-val').textContent=e.target.value;
   if(floodLayer)floodLayer.setOpacity(parseFloat(e.target.value));
+};
+
+// 即時示警範圍圖層（NCDR，勾選才載入；每次勾選重新抓取，服務端快取10分鐘）
+let alertsLayer=null;
+const SEV_COLOR={Extreme:'#7b241c',Severe:'#c0392b',Moderate:'#e67e22',Minor:'#f1c40f'};
+const esc=t=>String(t||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('layer-alerts').onchange=async e=>{
+  const controls=document.getElementById('alerts-controls');
+  const info=document.getElementById('alerts-info');
+  controls.style.display=e.target.checked?'block':'none';
+  if(!e.target.checked){if(alertsLayer){map.removeLayer(alertsLayer);alertsLayer=null;}return;}
+  info.textContent='示警載入中…';
+  try{
+    const gj=await fetch('/api/alerts.geojson').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});
+    if(alertsLayer)map.removeLayer(alertsLayer);
+    alertsLayer=L.geoJSON(gj,{
+      style:f=>({color:SEV_COLOR[f.properties.severity]||'#7f8c8d',weight:2,
+        fillColor:SEV_COLOR[f.properties.severity]||'#7f8c8d',fillOpacity:0.25}),
+      pointToLayer:(f,latlng)=>L.circleMarker(latlng,{radius:8,color:'#fff',weight:1,
+        fillColor:SEV_COLOR[f.properties.severity]||'#7f8c8d',fillOpacity:0.9}),
+      onEachFeature:(f,l)=>{const p=f.properties;
+        l.bindPopup('<b>'+esc(p.event)+'｜'+esc(p.headline)+'</b><br>範圍：'+esc(p.area_desc)+
+          '<br>發布：'+esc(p.sender)+'（'+esc(p.severity)+'）<br>生效：'+esc(p.effective)+
+          '<br>到期：'+esc(p.expires)+'<br>'+esc(p.description)+
+          (p.web?'<br><a href="'+esc(p.web)+'" target="_blank" rel="noopener">說明連結</a>':''));}});
+    alertsLayer.addTo(map);
+    info.textContent=(gj.message||'')+'；feed 更新時間 '+(gj.updated_at||'');
+    if(gj.features&&gj.features.length)map.fitBounds(alertsLayer.getBounds());
+  }catch(err){info.textContent='示警載入失敗：'+err;e.target.checked=false;controls.style.display='none';}
 };
 </script>
 </body>

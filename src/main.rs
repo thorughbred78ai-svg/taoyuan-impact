@@ -5,7 +5,8 @@
 use axum::{extract::{Query, State}, http::{header, StatusCode}, response::{Html, IntoResponse, Json}, routing::{get, post}, Router};
 use serde::Deserialize;
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 type Pt = (f64, f64); // (lon, lat)
 const MX: f64 = 100_900.0; // 經度 1 度約公尺（緯度 25°）
@@ -146,6 +147,7 @@ struct App {
     villages_geojson: String, // 里界圖層（簡化座標，啟動時預建）
     shelters_geojson: String, // 避難所圖層（檔案不存在時為空 FeatureCollection）
     shelters: usize,
+    alerts_cache: Mutex<Option<(Instant, String)>>, // NCDR 示警 GeoJSON 快取 10 分鐘
 }
 
 // Douglas-Peucker 簡化（容差單位：度），供里界圖層控制檔案大小
@@ -285,7 +287,7 @@ fn load_app() -> App {
         Err(_) => ("{\"type\":\"FeatureCollection\",\"features\":[]}".to_string(), 0),
     };
     eprintln!("loaded {} address points, {} villages, {} shelters", points.len(), villages.len(), shelters);
-    App { points, grid, villages, villages_geojson, shelters_geojson, shelters }
+    App { points, grid, villages, villages_geojson, shelters_geojson, shelters, alerts_cache: Mutex::new(None) }
 }
 
 #[derive(Deserialize)]
@@ -388,6 +390,218 @@ async fn rain_impact(State(app): State<Arc<App>>, Query(q): Query<RainQuery>) ->
     })))
 }
 
+
+// ===== 民生示警公開資料平台（NCDR alerts）即時示警範圍 =====
+// 公開 ATOM feed（免登入）：每則 entry 連到 CAP 檔；feed 回溯 7 天，
+// 需自行篩生效中（expires > 現在、msgType 非 Cancel），並以 CAP references
+// 排除已被新版 Update/Cancel 取代的舊示警。CAP area 多數只有鄉鎮 geocode
+// 無 polygon，此時以該區村里界（簡化）組 MultiPolygon 呈現範圍；
+// 有 polygon/circle 者用原始範圍，僅保留與桃園相關（areaDesc 含桃園
+// 或範圍 bbox 與桃園 bbox 交集）者。
+const ALERTS_FEED: &str = "https://alerts.ncdr.nat.gov.tw/RssAtomFeed.ashx";
+const TAOYUAN_BBOX: [f64; 4] = [121.0, 24.7, 121.55, 25.2];
+
+fn xml_unescape(s: &str) -> String {
+    s.replace("<![CDATA[", "").replace("]]>", "")
+        .replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
+        .replace("&apos;", "'").replace("&amp;", "&")
+}
+fn tag_all(xml: &str, tag: &str) -> Vec<String> {
+    let (open, close) = (format!("<{tag}>"), format!("</{tag}>"));
+    let mut out = Vec::new(); let mut rest = xml;
+    while let Some(i) = rest.find(&open) {
+        let after = &rest[i + open.len()..];
+        match after.find(&close) {
+            Some(j) => { out.push(after[..j].to_string()); rest = &after[j + close.len()..]; }
+            None => break,
+        }
+    }
+    out
+}
+fn tag_text(xml: &str, tag: &str) -> String {
+    tag_all(xml, tag).first().map(|t| xml_unescape(t.trim())).unwrap_or_default()
+}
+fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400;
+    let mp = (m + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146097 + doe - 719468
+}
+fn now_unix() -> i64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
+}
+// feed expires 格式：2026/12/24 下午 08:18:40（台北時間）
+fn parse_feed_time(s: &str) -> Option<i64> {
+    let mut parts = s.split_whitespace();
+    let date = parts.next()?; let ampm = parts.next()?; let time = parts.next()?;
+    let d: Vec<i64> = date.split('/').filter_map(|x| x.parse().ok()).collect();
+    let t: Vec<i64> = time.split(':').filter_map(|x| x.parse().ok()).collect();
+    if d.len() != 3 || t.len() != 3 { return None; }
+    let mut h = t[0];
+    if ampm == "下午" && h < 12 { h += 12; }
+    if ampm == "上午" && h == 12 { h = 0; }
+    Some(days_from_civil(d[0], d[1], d[2]) * 86400 + h * 3600 + t[1] * 60 + t[2] - 8 * 3600)
+}
+
+async fn curl_text(url: &str) -> Option<String> {
+    let out = tokio::process::Command::new("curl")
+        .args(["-sL", "-m", "30", url]).output().await.ok()?;
+    if out.stdout.is_empty() { return None; }
+    Some(String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+fn district_geometry(app: &App, town: Option<&str>) -> serde_json::Value {
+    let polys: Vec<_> = app.villages.iter()
+        .filter(|v| town.map(|t| v.town == t).unwrap_or(true))
+        .map(|v| {
+            let mut ring = simplify(&v.ring, 0.0005);
+            if ring.len() < 4 { ring = v.ring.clone(); }
+            if ring.first() != ring.last() { if let Some(f) = ring.first().cloned() { ring.push(f); } }
+            let coords: Vec<_> = ring.iter().map(|p| serde_json::json!([round5(p.0), round5(p.1)])).collect();
+            serde_json::json!([coords])
+        }).collect();
+    serde_json::json!({"type": "MultiPolygon", "coordinates": polys})
+}
+
+async fn build_alerts_geojson(app: &App) -> Result<String, String> {
+    let feed = curl_text(ALERTS_FEED).await.ok_or("alerts feed fetch failed")?;
+    if !feed.contains("<entry>") && !feed.contains("<feed") {
+        return Err("alerts feed unexpected response (rate limit?)".into());
+    }
+    let feed_updated = tag_text(&feed, "updated");
+    let now = now_unix();
+    // 生效中 entry（feed 回溯 7 天，多數已過期）
+    let mut entries: Vec<(String, String, String)> = Vec::new(); // (id, cap_url, msgType)
+    for e in tag_all(&feed, "entry") {
+        let expires = parse_feed_time(&tag_text(&e, "cap:expires")).unwrap_or(0);
+        if expires <= now { continue; }
+        let href = e.split("href=\"").nth(1).and_then(|x| x.split('"').next()).unwrap_or("");
+        if href.is_empty() { continue; }
+        entries.push((tag_text(&e, "id"), href.to_string(), tag_text(&e, "cap:msgType")));
+    }
+    entries.truncate(80);
+    // 抓 CAP；收集被 references 取代的舊 id（Update/Cancel 皆然）
+    let mut caps: Vec<(String, String, String)> = Vec::new(); // (id, url, xml)
+    let mut superseded: std::collections::HashSet<String> = Default::default();
+    for (id, url, _msg) in &entries {
+        if let Some(xml) = curl_text(url).await {
+            for r in tag_text(&xml, "references").split_whitespace() {
+                if let Some(rid) = r.split(',').nth(1) { superseded.insert(rid.to_string()); }
+            }
+            caps.push((id.clone(), url.clone(), xml));
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    let mut features: Vec<serde_json::Value> = Vec::new();
+    let mut active_alerts = 0usize;
+    for (id, url, xml) in &caps {
+        if superseded.contains(id) { continue; }
+        if tag_text(xml, "msgType") == "Cancel" { continue; }
+        active_alerts += 1;
+        for info in tag_all(xml, "info") {
+            let event = tag_text(&info, "event");
+            let severity = tag_text(&info, "severity");
+            let headline = tag_text(&info, "headline");
+            let sender = tag_text(&info, "senderName");
+            let effective = tag_text(&info, "effective");
+            let expires = tag_text(&info, "expires");
+            let web = tag_text(&info, "web");
+            let description: String = tag_text(&info, "description").chars().take(300).collect();
+            for area in tag_all(&info, "area") {
+                let desc = tag_text(&area, "areaDesc");
+                let polygon = tag_text(&area, "polygon");
+                let circle = tag_text(&area, "circle");
+                let (geometry, source): (serde_json::Value, &str) = if !polygon.is_empty() {
+                    let ring: Vec<Pt> = polygon.split_whitespace().filter_map(|pair| {
+                        let mut it = pair.split(',');
+                        Some((it.next()?.parse::<f64>().ok()?, it.next()?.parse::<f64>().ok()?))
+                    }).map(|(lat, lon)| (lon, lat)).collect();
+                    if ring.len() < 3 || !bbox_overlap(bbox(&ring), TAOYUAN_BBOX) { continue; }
+                    let mut coords: Vec<_> = ring.iter().map(|p| serde_json::json!([p.0, p.1])).collect();
+                    if coords.first() != coords.last() { if let Some(f) = coords.first().cloned() { coords.push(f); } }
+                    (serde_json::json!({"type": "Polygon", "coordinates": [coords]}), "polygon")
+                } else if !circle.is_empty() {
+                    let mut it = circle.split_whitespace();
+                    let center = it.next().unwrap_or("");
+                    let radius_km: f64 = it.next().and_then(|x| x.parse().ok()).unwrap_or(0.0);
+                    let mut c = center.split(',');
+                    let (Some(lat), Some(lon)) = (c.next().and_then(|x| x.parse::<f64>().ok()),
+                                                  c.next().and_then(|x| x.parse::<f64>().ok())) else { continue };
+                    if !bbox_overlap([lon - 0.1, lat - 0.1, lon + 0.1, lat + 0.1], TAOYUAN_BBOX)
+                        && !desc.contains("桃園") { continue; }
+                    if radius_km < 0.05 {
+                        (serde_json::json!({"type": "Point", "coordinates": [lon, lat]}), "circle-point")
+                    } else {
+                        let ring = circle_ring(lon, lat, radius_km * 1000.0);
+                        let mut coords: Vec<_> = ring.iter().map(|p| serde_json::json!([round5(p.0), round5(p.1)])).collect();
+                        if let Some(f) = coords.first().cloned() { coords.push(f); }
+                        (serde_json::json!({"type": "Polygon", "coordinates": [coords]}), "circle")
+                    }
+                } else if desc.contains("桃園") {
+                    // geocode 鄉鎮：以村里界對應（桃園市XX區 -> 該區；桃園市 -> 全市）
+                    let rest = desc.trim_start_matches("桃園市");
+                    let town = app.villages.iter().map(|v| v.town.as_str())
+                        .find(|t| rest.starts_with(t));
+                    match town {
+                        Some(t) => (district_geometry(app, Some(t)), "district-villages"),
+                        None => (district_geometry(app, None), "city-villages"),
+                    }
+                } else { continue; };
+                features.push(serde_json::json!({
+                    "type": "Feature",
+                    "properties": {
+                        "event": event, "headline": headline, "sender": sender,
+                        "severity": severity, "effective": effective, "expires": expires,
+                        "area_desc": desc, "description": description, "web": web,
+                        "cap_url": url, "geometry_source": source
+                    },
+                    "geometry": geometry
+                }));
+            }
+        }
+    }
+    let message = if features.is_empty() {
+        "目前無桃園相關生效示警".to_string()
+    } else {
+        format!("桃園相關示警範圍 {} 筆（全國生效示警 {} 則）", features.len(), active_alerts)
+    };
+    Ok(serde_json::json!({
+        "type": "FeatureCollection", "features": features,
+        "updated_at": feed_updated, "active_alerts": active_alerts,
+        "taoyuan_features": features.len(), "message": message,
+        "source": "民生示警公開資料平台（NCDR）公開 ATOM feed + CAP"
+    }).to_string())
+}
+
+async fn alerts_geojson(State(app): State<Arc<App>>) -> impl IntoResponse {
+    {
+        let cache = app.alerts_cache.lock().unwrap();
+        if let Some((at, body)) = &*cache {
+            if at.elapsed() < std::time::Duration::from_secs(600) {
+                return ([(header::CONTENT_TYPE, "application/geo+json")], body.clone()).into_response();
+            }
+        }
+    }
+    match build_alerts_geojson(&app).await {
+        Ok(body) => {
+            *app.alerts_cache.lock().unwrap() = Some((Instant::now(), body.clone()));
+            ([(header::CONTENT_TYPE, "application/geo+json")], body).into_response()
+        }
+        Err(e) => {
+            // 抓取失敗時回舊快取（若有），避免圖層空白
+            let cache = app.alerts_cache.lock().unwrap();
+            if let Some((_, body)) = &*cache {
+                return ([(header::CONTENT_TYPE, "application/geo+json")], body.clone()).into_response();
+            }
+            (StatusCode::BAD_GATEWAY,
+             Json(serde_json::json!({"detail": e}))).into_response()
+        }
+    }
+}
+
 async fn index() -> Html<&'static str> { Html(include_str!("index.html")) }
 async fn villages_geojson(State(app): State<Arc<App>>) -> impl IntoResponse {
     ([(header::CONTENT_TYPE, "application/geo+json")], app.villages_geojson.clone())
@@ -415,6 +629,7 @@ async fn main() {
         .route("/api/rain-impact", get(rain_impact))
         .route("/api/villages.geojson", get(villages_geojson))
         .route("/api/shelters.geojson", get(shelters_geojson))
+        .route("/api/alerts.geojson", get(alerts_geojson))
         .with_state(app);
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await.expect("bind");
     eprintln!("taoyuan-impact listening 127.0.0.1:{port}");
