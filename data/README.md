@@ -28,3 +28,16 @@
      （水務局，2025-05-29 更新，含經緯度）
    - 註：水務局「抽水機」資料集僅名稱/數量無位置，未納入；缺檔時救災資源圖層回空集合
    - 更新方式：python3 data/build_resources.py（重新下載各來源並重建 geojson；醫院比對需門牌檔）
+5. `taoyuan_conservation.json`（隨 repo 附上，約 119KB，水災保全計畫結構化資料）
+   - 來源：桃園市政府「桃園市水災危險潛勢地區保全計畫」（中華民國115年4月版）
+     https://fhy.wra.gov.tw/disaster/Uploads/Download/%E6%B0%B4%E7%81%BD%E4%BF%9D%E5%85%A8%E8%A8%88%E7%95%AB/%E6%A1%83%E5%9C%92%E5%B8%82%E6%B0%B4%E7%81%BD%E4%BF%9D%E5%85%A8%E8%A8%88%E7%95%AB.pdf
+   - 內容：表2-1 保全地區 124 筆（區里/保全戶數人數/避難處所/地址）、
+     附錄2 近三年重大淹水地區 69 處、附錄3 防汛熱點 155 處、
+     表3-1 移動式抽水機預佈 14 處（僅位置與尺寸/數量）
+   - 個人資料紅線：里長姓名、聯絡電話、抽水機保管人與電話於解析時直接丟棄，
+     未存入 JSON；PDF 原檔不入 repo（.gitignore 排除 *.pdf）
+   - 定位：避難所/設施座標、門牌 CSV 精確比對、路口近似、街道中位點、里界中心，
+     `locate_method` 標明方式，無法定位者 lon/lat 為 null
+   - 更新方式：uv run --with pymupdf python3 data/build_conservation.py
+     （自動下載 PDF 至 /tmp；定位需門牌/村里/避難所資料檔在 data/ 內，缺檔時定位降級）
+   - 缺檔時保全查詢回空結果、圖層回空集合，不影響其他功能

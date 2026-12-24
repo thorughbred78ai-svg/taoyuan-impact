@@ -148,6 +148,8 @@ struct App {
     shelters_geojson: String, // 避難所圖層（檔案不存在時為空 FeatureCollection）
     shelters: usize,
     resources: Vec<serde_json::Value>, // 救災資源點位 features（檔案不存在時為空）
+    conservation: serde_json::Value, // 水災保全計畫結構化資料（檔案不存在時為空物件）
+    conservation_layers: HashMap<String, String>, // 保全圖層 GeoJSON（villages/hotspots/flood/pumps，啟動時預建）
     alerts_cache: Mutex<Option<(Instant, String)>>, // NCDR 示警 GeoJSON 快取 10 分鐘
     pop_cache: Mutex<Option<(Instant, String, String)>>, // CWA 鄉鎮降雨機率快取 30 分鐘（range, body）
     warn_cache: Mutex<Option<(Instant, String)>>, // CWA 警特報快取 30 分鐘
@@ -230,6 +232,60 @@ impl App {
     }
 }
 
+// 保全計畫圖層預建：villages=保全里界著色（依里聚合保全戶數/人數，幾何取村里界簡化環）、
+// hotspots/flood/pumps=點位（僅已定位者，properties 帶原始欄位與 locate_method）
+fn build_conservation_layers(villages: &[Village], cons: &serde_json::Value) -> HashMap<String, String> {
+    let mut layers = HashMap::new();
+    // 里聚合：同一里多筆（或一筆涵蓋多里）逐里加總
+    #[derive(Default)]
+    struct Agg { households: i64, people: i64, records: i64, shelters: Vec<String>, areas: Vec<String> }
+    let mut agg: HashMap<(String, String), Agg> = HashMap::new();
+    if let Some(items) = cons["conservation"].as_array() {
+        for c in items {
+            let district = c["district"].as_str().unwrap_or("").to_string();
+            let vills: Vec<String> = c["villages"].as_array()
+                .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect())
+                .unwrap_or_default();
+            for v in vills {
+                let e = agg.entry((district.clone(), v)).or_default();
+                e.households += c["households"].as_i64().unwrap_or(0);
+                e.people += c["people"].as_i64().unwrap_or(0);
+                e.records += 1;
+                if let Some(s) = c["shelter"].as_str() { if !e.shelters.iter().any(|x| x == s) { e.shelters.push(s.to_string()); } }
+                if let Some(s) = c["area_text"].as_str() { if !e.areas.iter().any(|x| x == s) { e.areas.push(s.to_string()); } }
+            }
+        }
+    }
+    let vfeatures: Vec<_> = villages.iter()
+        .filter_map(|v| agg.get(&(v.town.clone(), v.name.clone())).map(|a| (v, a)))
+        .map(|(v, a)| {
+            let mut ring = simplify(&v.ring, 0.00015);
+            if ring.len() < 4 { ring = v.ring.clone(); }
+            if ring.first() != ring.last() { if let Some(f) = ring.first().cloned() { ring.push(f); } }
+            let coords: Vec<_> = ring.iter().map(|p| serde_json::json!([round5(p.0), round5(p.1)])).collect();
+            serde_json::json!({"type":"Feature",
+                "properties":{"district":v.town,"village":v.name,"households":a.households,
+                    "people":a.people,"records":a.records,
+                    "shelters":a.shelters.join("、"),"areas":a.areas.join("、")},
+                "geometry":{"type":"Polygon","coordinates":[coords]}})
+        }).collect();
+    layers.insert("villages".to_string(),
+        serde_json::json!({"type":"FeatureCollection","features":vfeatures}).to_string());
+    for (key, field) in [("hotspots", "hotspots"), ("flood", "flood_history"), ("pumps", "pumps")] {
+        let features: Vec<_> = cons[field].as_array().cloned().unwrap_or_default().iter()
+            .filter_map(|it| {
+                let lon = it["lon"].as_f64()?; let lat = it["lat"].as_f64()?;
+                let mut props = it.clone();
+                if let Some(o) = props.as_object_mut() { o.remove("lon"); o.remove("lat"); }
+                Some(serde_json::json!({"type":"Feature","properties":props,
+                    "geometry":{"type":"Point","coordinates":[lon, lat]}}))
+            }).collect();
+        layers.insert(key.to_string(),
+            serde_json::json!({"type":"FeatureCollection","features":features}).to_string());
+    }
+    layers
+}
+
 fn load_app() -> App {
     let home = std::env::var("HOME").unwrap_or_default();
     let data_dir = std::env::var("DATA_DIR").unwrap_or_else(|_| format!("{home}/projects/taoyuan-impact/data"));
@@ -296,9 +352,17 @@ fn load_app() -> App {
         .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
         .and_then(|d| d["features"].as_array().cloned())
         .unwrap_or_default();
-    eprintln!("loaded {} address points, {} villages, {} shelters, {} resources",
-              points.len(), villages.len(), shelters, resources.len());
-    App { points, grid, villages, villages_geojson, shelters_geojson, shelters, resources, alerts_cache: Mutex::new(None), pop_cache: Mutex::new(None), warn_cache: Mutex::new(None), radar_cache: Mutex::new(None) }
+    // 水災保全計畫（選用檔案 taoyuan_conservation.json，data/build_conservation.py 建置；
+    // 內容不含里長姓名/聯絡電話等個人資料，解析時已丟棄）
+    let conservation: serde_json::Value = std::fs::read_to_string(format!("{data_dir}/taoyuan_conservation.json"))
+        .ok()
+        .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+        .unwrap_or_else(|| serde_json::json!({}));
+    let conservation_layers = build_conservation_layers(&villages, &conservation);
+    let cons_counts = conservation["counts"].clone();
+    eprintln!("loaded {} address points, {} villages, {} shelters, {} resources, conservation {}",
+              points.len(), villages.len(), shelters, resources.len(), cons_counts);
+    App { points, grid, villages, villages_geojson, shelters_geojson, shelters, resources, conservation, conservation_layers, alerts_cache: Mutex::new(None), pop_cache: Mutex::new(None), warn_cache: Mutex::new(None), radar_cache: Mutex::new(None) }
 }
 
 #[derive(Deserialize)]
@@ -895,8 +959,70 @@ async fn resources_geojson(State(app): State<Arc<App>>, Query(q): Query<Resource
         "counts": counts}).to_string();
     ([(header::CONTENT_TYPE, "application/geo+json")], body)
 }
+#[derive(Deserialize)]
+struct ConservationLayerQuery { layer: Option<String> }
+// 保全計畫圖層：?layer=villages（保全里界著色）|hotspots（防汛熱點）|flood（重大淹水地區）|pumps（抽水機預佈）
+async fn conservation_layer(State(app): State<Arc<App>>, Query(q): Query<ConservationLayerQuery>) -> impl IntoResponse {
+    let layer = q.layer.as_deref().unwrap_or("villages");
+    match app.conservation_layers.get(layer) {
+        Some(body) => ([(header::CONTENT_TYPE, "application/geo+json")], body.clone()).into_response(),
+        None => err("layer 須為 villages|hotspots|flood|pumps").into_response(),
+    }
+}
+#[derive(Deserialize)]
+struct ConservationSearchQuery { q: Option<String>, limit: Option<usize> }
+// 保全計畫關鍵字快速查詢：區/里/避難處所/熱點/淹水地點/抽水機預佈地點子字串比對（空白分隔多關鍵字 AND）
+// 回傳含定位座標（lon/lat 可能為 null=無法定位，僅查詢呈現）與 locate_method；不含任何個人資料欄位
+async fn conservation_search(State(app): State<Arc<App>>, Query(q): Query<ConservationSearchQuery>) -> Json<serde_json::Value> {
+    let query = q.q.unwrap_or_default();
+    let tokens: Vec<&str> = query.split_whitespace().collect();
+    let limit = q.limit.unwrap_or(50).clamp(1, 200);
+    let counts = app.conservation["counts"].clone();
+    if tokens.is_empty() {
+        return Json(serde_json::json!({"query":query,"total":0,"results":[],"counts":counts,
+            "source":app.conservation["source"].clone()}));
+    }
+    let mut results: Vec<(i64, serde_json::Value)> = Vec::new();
+    let mut scan = |kind: &str, field: &str, label: &dyn Fn(&serde_json::Value) -> String,
+                    text: &dyn Fn(&serde_json::Value) -> String| {
+        if let Some(items) = app.conservation[field].as_array() {
+            for it in items {
+                let hay = text(it);
+                if tokens.iter().all(|t| hay.contains(t)) {
+                    let mut r = it.clone();
+                    if let Some(o) = r.as_object_mut() {
+                        o.insert("type".to_string(), serde_json::json!(kind));
+                        o.insert("label".to_string(), serde_json::json!(label(it)));
+                    }
+                    // 標籤開頭命中者優先，其次保全地區
+                    let rank = if label(it).starts_with(tokens[0]) { 0 } else { 1 };
+                    results.push((rank, r));
+                }
+            }
+        }
+    };
+    let s = |v: &serde_json::Value, k: &str| v[k].as_str().unwrap_or("").to_string();
+    scan("conservation", "conservation",
+        &|it| s(it, "area_text"),
+        &|it| format!("{}{}{}{}{}", s(it, "district"), s(it, "area_text"), s(it, "shelter"), s(it, "shelter_address"),
+                      it["villages"].as_array().map(|a| a.iter().filter_map(|v| v.as_str()).collect::<String>()).unwrap_or_default()));
+    scan("hotspot", "hotspots",
+        &|it| format!("{}{}", s(it, "district"), s(it, "location")),
+        &|it| format!("{}{}{}{}", s(it, "district"), s(it, "location"), s(it, "cause"), s(it, "countermeasure")));
+    scan("flood", "flood_history",
+        &|it| format!("{}{}", s(it, "district"), s(it, "location")),
+        &|it| format!("{}{}{}{}", s(it, "district"), s(it, "location"), s(it, "cause"), s(it, "countermeasure")));
+    scan("pump", "pumps",
+        &|it| format!("抽水機預佈 {}", s(it, "location")),
+        &|it| format!("{}{}{}{}", s(it, "district"), s(it, "area_text"), s(it, "size"), s(it, "location")));
+    results.sort_by_key(|(rank, _)| *rank);
+    let total = results.len();
+    let results: Vec<_> = results.into_iter().take(limit).map(|(_, r)| r).collect();
+    Json(serde_json::json!({"query":query,"total":total,"results":results,"counts":counts,
+        "source":app.conservation["source"].clone()}))
+}
 async fn health(State(app): State<Arc<App>>) -> Json<serde_json::Value> {
-    Json(serde_json::json!({"status":"ok","address_points":app.points.len(),"villages":app.villages.len(),"shelters":app.shelters,"resources":app.resources.len()}))
+    Json(serde_json::json!({"status":"ok","address_points":app.points.len(),"villages":app.villages.len(),"shelters":app.shelters,"resources":app.resources.len(),"conservation":app.conservation["counts"].clone()}))
 }
 
 #[tokio::main]
@@ -916,6 +1042,8 @@ async fn main() {
         .route("/api/villages.geojson", get(villages_geojson))
         .route("/api/shelters.geojson", get(shelters_geojson))
         .route("/api/resources.geojson", get(resources_geojson))
+        .route("/api/conservation/search", get(conservation_search))
+        .route("/api/conservation/layers.geojson", get(conservation_layer))
         .route("/api/alerts.geojson", get(alerts_geojson))
         .route("/api/pop.geojson", get(pop_geojson))
         .route("/api/cwa-warnings.geojson", get(cwa_warnings_geojson))

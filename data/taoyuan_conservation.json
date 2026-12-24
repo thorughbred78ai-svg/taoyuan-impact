@@ -1,0 +1,4343 @@
+{
+ "source": {
+  "title": "桃園市水災危險潛勢地區保全計畫",
+  "publisher": "桃園市政府",
+  "version": "中華民國115年4月",
+  "url": "https://fhy.wra.gov.tw/disaster/Uploads/Download/%E6%B0%B4%E7%81%BD%E4%BF%9D%E5%85%A8%E8%A8%88%E7%95%AB/%E6%A1%83%E5%9C%92%E5%B8%82%E6%B0%B4%E7%81%BD%E4%BF%9D%E5%85%A8%E8%A8%88%E7%95%AB.pdf",
+  "note": "表2-1/表3-1/附錄2/附錄3 結構化擷取；里長姓名、聯絡電話、抽水機保管人與電話等個人資料已於解析時丟棄，未存入本檔。"
+ },
+ "counts": {
+  "conservation": 124,
+  "flood_history": 69,
+  "hotspots": 155,
+  "pumps": 14
+ },
+ "conservation": [
+  {
+   "district": "八德區",
+   "village": "大成里",
+   "villages": [
+    "大成里"
+   ],
+   "area_text": "八德區大成里",
+   "households": 40,
+   "people": 48,
+   "shelter": "大成活動中心",
+   "shelter_address": "八德區建國路1199號2樓",
+   "village_lon": 121.295691,
+   "village_lat": 24.957723,
+   "lon": 121.29874,
+   "lat": 24.957745,
+   "locate_method": "address"
+  },
+  {
+   "district": "八德區",
+   "village": "大勇里",
+   "villages": [
+    "大勇里"
+   ],
+   "area_text": "八德區大勇里",
+   "households": 51,
+   "people": 67,
+   "shelter": "八德區綜合大樓",
+   "shelter_address": "八德區大智里福國北街220號",
+   "village_lon": 121.304482,
+   "village_lat": 24.969436,
+   "lon": 121.296844,
+   "lat": 24.963117,
+   "locate_method": "address"
+  },
+  {
+   "district": "八德區",
+   "village": "福興里",
+   "villages": [
+    "福興里"
+   ],
+   "area_text": "八德區福興里",
+   "households": 56,
+   "people": 64,
+   "shelter": "福興活動中心",
+   "shelter_address": "八德區福興里建國路45號",
+   "village_lon": 121.283601,
+   "village_lat": 24.934869,
+   "lon": 121.284879,
+   "lat": 24.93178,
+   "locate_method": "address"
+  },
+  {
+   "district": "八德區",
+   "village": "廣德里",
+   "villages": [
+    "廣德里"
+   ],
+   "area_text": "八德區廣德里",
+   "households": 30,
+   "people": 34,
+   "shelter": "八德區綜合大樓",
+   "shelter_address": "八德區大智里福國北街220號",
+   "village_lon": 121.28467,
+   "village_lat": 24.944917,
+   "lon": 121.296844,
+   "lat": 24.963117,
+   "locate_method": "address"
+  },
+  {
+   "district": "八德區",
+   "village": "廣興里",
+   "villages": [
+    "廣興里"
+   ],
+   "area_text": "八德區廣興里",
+   "households": 67,
+   "people": 78,
+   "shelter": "八德區綜合大樓",
+   "shelter_address": "八德區大智里福國北街220號",
+   "village_lon": 121.282677,
+   "village_lat": 24.952861,
+   "lon": 121.296844,
+   "lat": 24.963117,
+   "locate_method": "address"
+  },
+  {
+   "district": "大園區",
+   "village": "三石里",
+   "villages": [
+    "三石里"
+   ],
+   "area_text": "大園區三石里",
+   "households": 1,
+   "people": 1,
+   "shelter": "菓林國小",
+   "shelter_address": "大園區菓林里12鄰41號",
+   "village_lon": 121.249432,
+   "village_lat": 25.068639,
+   "lon": 121.256047,
+   "lat": 25.07749,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "大園區",
+   "village": "大海里",
+   "villages": [
+    "大海里"
+   ],
+   "area_text": "大園區大海里",
+   "households": 5,
+   "people": 5,
+   "shelter": "埔心國小",
+   "shelter_address": "大園區中正東路一段189巷35號",
+   "village_lon": 121.23452,
+   "village_lat": 25.056685,
+   "lon": 121.225201,
+   "lat": 25.049073,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "大園區",
+   "village": "大園里",
+   "villages": [
+    "大園里"
+   ],
+   "area_text": "大園區大園里",
+   "households": 10,
+   "people": 10,
+   "shelter": "大園市民活動中心",
+   "shelter_address": "大園區大園里和平東路89號1樓",
+   "village_lon": 121.198309,
+   "village_lat": 25.064919,
+   "lon": 121.200352,
+   "lat": 25.062649,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "大園區",
+   "village": "五權里",
+   "villages": [
+    "五權里"
+   ],
+   "area_text": "大園區五權里",
+   "households": 4,
+   "people": 4,
+   "shelter": "五權國小",
+   "shelter_address": "大園區中正東路二段539號",
+   "village_lon": 121.230329,
+   "village_lat": 25.020949,
+   "lon": 121.231067,
+   "lat": 25.023807,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "大園區",
+   "village": "內海里",
+   "villages": [
+    "內海里"
+   ],
+   "area_text": "大園區內海里",
+   "households": 3,
+   "people": 3,
+   "shelter": "內海國小",
+   "shelter_address": "大園區學府路76巷32號",
+   "village_lon": 121.186411,
+   "village_lat": 25.083964,
+   "lon": 121.190695,
+   "lat": 25.086556,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "大園區",
+   "village": "北港里",
+   "villages": [
+    "北港里"
+   ],
+   "area_text": "大園區北港里",
+   "households": 7,
+   "people": 7,
+   "shelter": "潮音國小",
+   "shelter_address": "大園區潮音路一段188號",
+   "village_lon": 121.166502,
+   "village_lat": 25.076031,
+   "lon": 121.1730075,
+   "lat": 25.0652601,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "大園區",
+   "village": "田心里",
+   "villages": [
+    "田心里"
+   ],
+   "area_text": "大園區田心里",
+   "households": 9,
+   "people": 9,
+   "shelter": "大園區老人文康活動中心",
+   "shelter_address": "大園區田心里大觀路118號",
+   "village_lon": 121.188568,
+   "village_lat": 25.065949,
+   "lon": 121.193567,
+   "lat": 25.065996,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "大園區",
+   "village": "圳頭里",
+   "villages": [
+    "圳頭里"
+   ],
+   "area_text": "大園區圳頭里",
+   "households": 5,
+   "people": 5,
+   "shelter": "內海國小",
+   "shelter_address": "大園區學府路76巷32號",
+   "village_lon": 121.200277,
+   "village_lat": 25.087623,
+   "lon": 121.190695,
+   "lat": 25.086556,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "大園區",
+   "village": "沙崙里",
+   "villages": [
+    "沙崙里"
+   ],
+   "area_text": "大園區沙崙里",
+   "households": 3,
+   "people": 3,
+   "shelter": "竹圍國中",
+   "shelter_address": "大園區沙崙里2鄰海港路2巷87號",
+   "village_lon": 121.223724,
+   "village_lat": 25.102663,
+   "lon": 121.238647,
+   "lat": 25.109701,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "大園區",
+   "village": "和平里",
+   "villages": [
+    "和平里"
+   ],
+   "area_text": "大園區和平里",
+   "households": 1,
+   "people": 1,
+   "shelter": "溪海國小",
+   "shelter_address": "大園區和平西路一段420號",
+   "village_lon": 121.1741,
+   "village_lat": 25.035638,
+   "lon": 121.186725,
+   "lat": 25.046873,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "大園區",
+   "village": "青山里",
+   "villages": [
+    "青山里"
+   ],
+   "area_text": "大園區青山里",
+   "households": 6,
+   "people": 6,
+   "shelter": "大園國際高中",
+   "shelter_address": "大園區大成路二段8號",
+   "village_lon": 121.21074,
+   "village_lat": 25.018523,
+   "lon": 121.212421,
+   "lat": 25.035015,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "大園區",
+   "village": "青峰里",
+   "villages": [
+    "青峰里"
+   ],
+   "area_text": "大園區青峰里",
+   "households": 3,
+   "people": 3,
+   "shelter": "大園國際高中",
+   "shelter_address": "大園區大成路二段8號",
+   "village_lon": 121.217824,
+   "village_lat": 25.025252,
+   "lon": 121.212421,
+   "lat": 25.035015,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "大園區",
+   "village": "南港里",
+   "villages": [
+    "南港里"
+   ],
+   "area_text": "大園區南港里",
+   "households": 5,
+   "people": 5,
+   "shelter": "大園國中",
+   "shelter_address": "大園區園科路400號",
+   "village_lon": 121.166588,
+   "village_lat": 25.060879,
+   "lon": 121.171138,
+   "lat": 25.053528,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "大園區",
+   "village": "埔心里",
+   "villages": [
+    "埔心里"
+   ],
+   "area_text": "大園區埔心里",
+   "households": 17,
+   "people": 17,
+   "shelter": "埔心國小",
+   "shelter_address": "大園區中正東路一段189巷35號",
+   "village_lon": 121.228854,
+   "village_lat": 25.068714,
+   "lon": 121.225201,
+   "lat": 25.049073,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "大園區",
+   "village": "海口里",
+   "villages": [
+    "海口里"
+   ],
+   "area_text": "大園區海口里",
+   "households": 1,
+   "people": 1,
+   "shelter": "竹圍國中",
+   "shelter_address": "大園區沙崙里2鄰海港路2巷87號",
+   "village_lon": 121.246557,
+   "village_lat": 25.102857,
+   "lon": 121.238647,
+   "lat": 25.109701,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "大園區",
+   "village": "菓林里",
+   "villages": [
+    "菓林里"
+   ],
+   "area_text": "大園區菓林里",
+   "households": 9,
+   "people": 9,
+   "shelter": "菓林國小",
+   "shelter_address": "大園區菓林里12鄰41號",
+   "village_lon": 121.261391,
+   "village_lat": 25.080332,
+   "lon": 121.256047,
+   "lat": 25.07749,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "大園區",
+   "village": "溪海里",
+   "villages": [
+    "溪海里"
+   ],
+   "area_text": "大園區溪海里",
+   "households": 11,
+   "people": 11,
+   "shelter": "溪海國小",
+   "shelter_address": "大園區和平西路一段420號",
+   "village_lon": 121.189353,
+   "village_lat": 25.040929,
+   "lon": 121.186725,
+   "lat": 25.046873,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "大園區",
+   "village": "橫峰里",
+   "villages": [
+    "橫峰里"
+   ],
+   "area_text": "大園區橫峰里",
+   "households": 7,
+   "people": 7,
+   "shelter": "大園國小",
+   "shelter_address": "大園區中正東路160號",
+   "village_lon": 121.207287,
+   "village_lat": 25.05215,
+   "lon": 121.202701,
+   "lat": 25.060144,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "普強里",
+   "villages": [
+    "普強里"
+   ],
+   "area_text": "中壢區普強里",
+   "households": 6,
+   "people": 6,
+   "shelter": "信義國小",
+   "shelter_address": "中壢區成都路55號",
+   "village_lon": 121.237734,
+   "village_lat": 24.951835,
+   "lon": 121.23188,
+   "lat": 24.950735,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "龍岡里",
+   "villages": [
+    "龍岡里"
+   ],
+   "area_text": "中壢區龍岡里",
+   "households": 1,
+   "people": 1,
+   "shelter": "龍岡市民活動中心",
+   "shelter_address": "龍岡里龍岡路三段742號",
+   "village_lon": 121.241896,
+   "village_lat": 24.930563,
+   "lon": 121.243388,
+   "lat": 24.926071,
+   "locate_method": "address"
+  },
+  {
+   "district": "中壢區",
+   "village": "至善里",
+   "villages": [
+    "至善里"
+   ],
+   "area_text": "中壢區至善里",
+   "households": 2,
+   "people": 2,
+   "shelter": "富台國小",
+   "shelter_address": "中壢區中山東路3段369號",
+   "village_lon": 121.249294,
+   "village_lat": 24.939578,
+   "lon": 121.252444,
+   "lat": 24.940255,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "華愛里",
+   "villages": [
+    "華愛里"
+   ],
+   "area_text": "中壢區華愛里",
+   "households": 2,
+   "people": 2,
+   "shelter": "華勛國小",
+   "shelter_address": "中壢區榮民南路205號",
+   "village_lon": 121.259211,
+   "village_lat": 24.953639,
+   "lon": 121.257583,
+   "lat": 24.953862,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "仁德里",
+   "villages": [
+    "仁德里"
+   ],
+   "area_text": "中壢區仁德里",
+   "households": 3,
+   "people": 3,
+   "shelter": "華勛仁祥市民活動中心",
+   "shelter_address": "仁祥里華祥一街21號",
+   "village_lon": 121.264344,
+   "village_lat": 24.954412,
+   "lon": 121.261819,
+   "lat": 24.948158,
+   "locate_method": "address"
+  },
+  {
+   "district": "中壢區",
+   "village": "普忠里",
+   "villages": [
+    "普忠里"
+   ],
+   "area_text": "中壢區普忠里",
+   "households": 9,
+   "people": 9,
+   "shelter": "中原國小",
+   "shelter_address": "中壢區中北路88號",
+   "village_lon": 121.245859,
+   "village_lat": 24.960131,
+   "lon": 121.244146,
+   "lat": 24.959069,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "龍德里",
+   "villages": [
+    "龍德里"
+   ],
+   "area_text": "中壢區龍德里",
+   "households": 2,
+   "people": 2,
+   "shelter": "龍興國中",
+   "shelter_address": "中壢區龍勇路100號",
+   "village_lon": 121.237939,
+   "village_lat": 24.938097,
+   "lon": 121.235934,
+   "lat": 24.938782,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "龍興里",
+   "villages": [
+    "龍興里"
+   ],
+   "area_text": "中壢區龍興里",
+   "households": 11,
+   "people": 11,
+   "shelter": "龍興市民活動中心",
+   "shelter_address": "龍興里龍岡路三段37巷92弄102號",
+   "village_lon": 121.233127,
+   "village_lat": 24.941194,
+   "lon": 121.228735,
+   "lat": 24.946933,
+   "locate_method": "address-lane"
+  },
+  {
+   "district": "中壢區",
+   "village": "龍慈里",
+   "villages": [
+    "龍慈里"
+   ],
+   "area_text": "中壢區龍慈里",
+   "households": 2,
+   "people": 2,
+   "shelter": "龍興國中",
+   "shelter_address": "中壢區龍勇路100號",
+   "village_lon": 121.243228,
+   "village_lat": 24.93744,
+   "lon": 121.235934,
+   "lat": 24.938782,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "普慶里",
+   "villages": [
+    "普慶里"
+   ],
+   "area_text": "中壢區普慶里",
+   "households": 1,
+   "people": 1,
+   "shelter": "普仁國小",
+   "shelter_address": "中壢區中山東路二段425號",
+   "village_lon": 121.246128,
+   "village_lat": 24.95187,
+   "lon": 121.244506,
+   "lat": 24.948523,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "龍安里",
+   "villages": [
+    "龍安里"
+   ],
+   "area_text": "中壢區龍安里",
+   "households": 6,
+   "people": 6,
+   "shelter": "龍江市民活動中心",
+   "shelter_address": "龍安里龍江路99號",
+   "village_lon": 121.257542,
+   "village_lat": 24.933024,
+   "lon": 121.257828,
+   "lat": 24.931569,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "仁美里",
+   "villages": [
+    "仁美里"
+   ],
+   "area_text": "中壢區仁美里",
+   "households": 6,
+   "people": 6,
+   "shelter": "富台國小",
+   "shelter_address": "中壢區中山東路3段369號",
+   "village_lon": 121.253375,
+   "village_lat": 24.947302,
+   "lon": 121.252444,
+   "lat": 24.940255,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "忠義里",
+   "villages": [
+    "忠義里"
+   ],
+   "area_text": "中壢區忠義里",
+   "households": 1,
+   "people": 1,
+   "shelter": "中華市民活動中心",
+   "shelter_address": "仁義里中華路二段369-1號",
+   "village_lon": 121.242511,
+   "village_lat": 24.965402,
+   "lon": 121.235926,
+   "lat": 24.961893,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "後寮里",
+   "villages": [
+    "後寮里"
+   ],
+   "area_text": "中壢區後寮里",
+   "households": 1,
+   "people": 1,
+   "shelter": "後寮市民活動中心",
+   "shelter_address": "後寮里龍興路701巷21號",
+   "village_lon": 121.240722,
+   "village_lat": 24.945392,
+   "lon": 121.244676,
+   "lat": 24.945516,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "仁義里",
+   "villages": [
+    "仁義里"
+   ],
+   "area_text": "中壢區仁義里",
+   "households": 4,
+   "people": 4,
+   "shelter": "中華市民活動中心",
+   "shelter_address": "仁義里中華路二段369-1號",
+   "village_lon": 121.234687,
+   "village_lat": 24.961969,
+   "lon": 121.235926,
+   "lat": 24.961893,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "龍昌里",
+   "villages": [
+    "龍昌里"
+   ],
+   "area_text": "中壢區龍昌里",
+   "households": 8,
+   "people": 8,
+   "shelter": "南亞技術學院",
+   "shelter_address": "中壢區中山東路三段414號",
+   "village_lon": 121.250386,
+   "village_lat": 24.935564,
+   "lon": 121.251661,
+   "lat": 24.936862,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "仁福里",
+   "villages": [
+    "仁福里"
+   ],
+   "area_text": "中壢區仁福里",
+   "households": 11,
+   "people": 11,
+   "shelter": "富台國小",
+   "shelter_address": "中壢區中山東路3段369號",
+   "village_lon": 121.255903,
+   "village_lat": 24.942536,
+   "lon": 121.252444,
+   "lat": 24.940255,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "內壢里",
+   "villages": [
+    "內壢里"
+   ],
+   "area_text": "中壢區內壢里",
+   "households": 6,
+   "people": 6,
+   "shelter": "內壢國小",
+   "shelter_address": "中壢區福德路20號",
+   "village_lon": 121.261667,
+   "village_lat": 24.97549,
+   "lon": 121.258951,
+   "lat": 24.973792,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "復華里",
+   "villages": [
+    "復華里"
+   ],
+   "area_text": "中壢區復華里",
+   "households": 1,
+   "people": 2,
+   "shelter": "復興復華市民活動中心",
+   "shelter_address": "復華里復華街188號",
+   "village_lon": 121.244903,
+   "village_lat": 24.971063,
+   "lon": 121.248262,
+   "lat": 24.972935,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "文化里",
+   "villages": [
+    "文化里"
+   ],
+   "area_text": "中壢區文化里",
+   "households": 1,
+   "people": 1,
+   "shelter": "文化市民活動中心",
+   "shelter_address": "文化里長春三路2號1樓",
+   "village_lon": 121.245837,
+   "village_lat": 24.982396,
+   "lon": 121.249583,
+   "lat": 24.979503,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "中原里",
+   "villages": [
+    "中原里"
+   ],
+   "area_text": "中壢區中原里",
+   "households": 1,
+   "people": 1,
+   "shelter": "元生市民活動中心",
+   "shelter_address": "忠孝里元生二街126號",
+   "village_lon": 121.256104,
+   "village_lat": 24.973884,
+   "lon": 121.254206,
+   "lat": 24.976431,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "自治里",
+   "villages": [
+    "自治里"
+   ],
+   "area_text": "中壢區自治里",
+   "households": 5,
+   "people": 6,
+   "shelter": "自強市民活動中心",
+   "shelter_address": "自強里強國路62號",
+   "village_lon": 121.25812,
+   "village_lat": 24.96601,
+   "lon": 121.258739,
+   "lat": 24.968232,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "中正里",
+   "villages": [
+    "中正里"
+   ],
+   "area_text": "中壢區中正里",
+   "households": 7,
+   "people": 7,
+   "shelter": "中山市民活動中心",
+   "shelter_address": "中山里榮民路396號",
+   "village_lon": 121.262271,
+   "village_lat": 24.962815,
+   "lon": 121.261501,
+   "lat": 24.96168,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "興仁里",
+   "villages": [
+    "興仁里"
+   ],
+   "area_text": "中壢區興仁里",
+   "households": 6,
+   "people": 6,
+   "shelter": "興仁國小",
+   "shelter_address": "中壢區遠東路210號",
+   "village_lon": 121.262718,
+   "village_lat": 24.969146,
+   "lon": 121.262063,
+   "lat": 24.967737,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "石頭里",
+   "villages": [
+    "石頭里"
+   ],
+   "area_text": "中壢區石頭里",
+   "households": 1,
+   "people": 1,
+   "shelter": "中壢松鶴會館",
+   "shelter_address": "桃園市中壢區中平路115號",
+   "village_lon": 121.224747,
+   "village_lat": 24.954193,
+   "lon": 121.227251,
+   "lat": 24.960342,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "永福里",
+   "villages": [
+    "永福里"
+   ],
+   "area_text": "中壢區永福里",
+   "households": 2,
+   "people": 2,
+   "shelter": "南園市民活動中心",
+   "shelter_address": "永福里南園二路90號",
+   "village_lon": 121.23564,
+   "village_lat": 24.983254,
+   "lon": 121.233493,
+   "lat": 24.972729,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "東興里",
+   "villages": [
+    "東興里"
+   ],
+   "area_text": "中壢區東興里",
+   "households": 1,
+   "people": 1,
+   "shelter": "東興健行市民活動中心",
+   "shelter_address": "東興里中北路二段76巷10號",
+   "village_lon": 121.225311,
+   "village_lat": 24.951469,
+   "lon": 121.237697,
+   "lat": 24.956172,
+   "locate_method": "address-lane"
+  },
+  {
+   "district": "中壢區",
+   "village": "幸福里",
+   "villages": [
+    "幸福里"
+   ],
+   "area_text": "中壢區幸福里",
+   "households": 8,
+   "people": 8,
+   "shelter": "中壢區公所",
+   "shelter_address": "金華里環北路380號",
+   "village_lon": 121.231716,
+   "village_lat": 24.965584,
+   "lon": 121.224923,
+   "lat": 24.965503,
+   "locate_method": "address"
+  },
+  {
+   "district": "中壢區",
+   "village": "水尾里",
+   "villages": [
+    "水尾里"
+   ],
+   "area_text": "中壢區水尾里",
+   "households": 5,
+   "people": 5,
+   "shelter": "水尾市民活動中心",
+   "shelter_address": "水尾里新生路598巷22號",
+   "village_lon": 121.225589,
+   "village_lat": 24.988202,
+   "lon": 121.224941,
+   "lat": 24.970663,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "忠福里",
+   "villages": [
+    "忠福里"
+   ],
+   "area_text": "中壢區忠福里",
+   "households": 5,
+   "people": 5,
+   "shelter": "中壢區公所",
+   "shelter_address": "金華里環北路380號",
+   "village_lon": 121.229182,
+   "village_lat": 24.975901,
+   "lon": 121.224923,
+   "lat": 24.965503,
+   "locate_method": "address"
+  },
+  {
+   "district": "中壢區",
+   "village": "振興里",
+   "villages": [
+    "振興里"
+   ],
+   "area_text": "中壢區振興里",
+   "households": 1,
+   "people": 1,
+   "shelter": "新振市民活動中心",
+   "shelter_address": "振興里龍岡路二段232號(龍崗國小內)",
+   "village_lon": 121.229635,
+   "village_lat": 24.937271,
+   "lon": 121.229829,
+   "lat": 24.942281,
+   "locate_method": "address"
+  },
+  {
+   "district": "中壢區",
+   "village": "青埔里",
+   "villages": [
+    "青埔里"
+   ],
+   "area_text": "中壢區青埔里",
+   "households": 5,
+   "people": 5,
+   "shelter": "青埔市民活動中心",
+   "shelter_address": "領航南路三段168號",
+   "village_lon": 121.218685,
+   "village_lat": 25.002407,
+   "lon": 121.219931,
+   "lat": 25.00925,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "光明里",
+   "villages": [
+    "光明里"
+   ],
+   "area_text": "中壢區光明里",
+   "households": 9,
+   "people": 9,
+   "shelter": "大舊社市民活動中心",
+   "shelter_address": "光明里新民路223號",
+   "village_lon": 121.215878,
+   "village_lat": 24.961824,
+   "lon": 121.216903,
+   "lat": 24.962185,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "新明里",
+   "villages": [
+    "新明里"
+   ],
+   "area_text": "中壢區新明里",
+   "households": 5,
+   "people": 5,
+   "shelter": "新明國小",
+   "shelter_address": "中壢區中央西路二段97號",
+   "village_lon": 121.214632,
+   "village_lat": 24.958347,
+   "lon": 121.215742,
+   "lat": 24.959126,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "洽溪里",
+   "villages": [
+    "洽溪里"
+   ],
+   "area_text": "中壢區洽溪里",
+   "households": 0,
+   "people": 0,
+   "shelter": "洽溪市民活動中心",
+   "shelter_address": "洽溪里民權路四段546號",
+   "village_lon": 121.200695,
+   "village_lat": 25.016686,
+   "lon": 121.202297,
+   "lat": 25.008787,
+   "locate_method": "address"
+  },
+  {
+   "district": "中壢區",
+   "village": "三民里",
+   "villages": [
+    "三民里"
+   ],
+   "area_text": "中壢區三民里",
+   "households": 0,
+   "people": 0,
+   "shelter": "中央大學",
+   "shelter_address": "中壢區中大路300號",
+   "village_lon": 121.205803,
+   "village_lat": 24.972998,
+   "lon": 121.211864,
+   "lat": 24.962655,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "永光里",
+   "villages": [
+    "永光里"
+   ],
+   "area_text": "中壢區永光里",
+   "households": 6,
+   "people": 6,
+   "shelter": "大舊社市民活動中心",
+   "shelter_address": "光明里新民路223號",
+   "village_lon": 121.215204,
+   "village_lat": 24.970581,
+   "lon": 121.216903,
+   "lat": 24.962185,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "內厝里",
+   "villages": [
+    "內厝里"
+   ],
+   "area_text": "中壢區內厝里",
+   "households": 0,
+   "people": 0,
+   "shelter": "內厝市民活動中心",
+   "shelter_address": "內厝里內厝里月眉路一段2號",
+   "village_lon": 121.18244,
+   "village_lat": 24.981644,
+   "lon": 121.184202,
+   "lat": 25.010446,
+   "locate_method": "address"
+  },
+  {
+   "district": "中壢區",
+   "village": "五福里",
+   "villages": [
+    "五福里"
+   ],
+   "area_text": "中壢區五福里",
+   "households": 1,
+   "people": 1,
+   "shelter": "中壢婦幼館",
+   "shelter_address": "中壢區五權里正大街55號",
+   "village_lon": 121.209999,
+   "village_lat": 24.958332,
+   "lon": 121.204444,
+   "lat": 24.959254,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "五權里",
+   "villages": [
+    "五權里"
+   ],
+   "area_text": "中壢區五權里",
+   "households": 2,
+   "people": 2,
+   "shelter": "中壢婦幼館",
+   "shelter_address": "中壢區五權里正大街55號",
+   "village_lon": 121.198013,
+   "village_lat": 24.964141,
+   "lon": 121.204444,
+   "lat": 24.959254,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "中壢區",
+   "village": "過嶺里",
+   "villages": [
+    "過嶺里"
+   ],
+   "area_text": "中壢區過嶺里",
+   "households": 6,
+   "people": 6,
+   "shelter": "過嶺市民活動中心",
+   "shelter_address": "過嶺里過嶺里雙福路9號",
+   "village_lon": 121.16751,
+   "village_lat": 24.970519,
+   "lon": 121.176781,
+   "lat": 24.959978,
+   "locate_method": "address"
+  },
+  {
+   "district": "平鎮區",
+   "village": "金陵里",
+   "villages": [
+    "金陵里"
+   ],
+   "area_text": "平鎮區金陵里",
+   "households": 6,
+   "people": 8,
+   "shelter": "北勢市民活動中心",
+   "shelter_address": "平鎮區北華里振平街153號",
+   "village_lon": 121.222513,
+   "village_lat": 24.941788,
+   "lon": 121.220574,
+   "lat": 24.942508,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "平鎮區",
+   "village": "東社里",
+   "villages": [
+    "東社里"
+   ],
+   "area_text": "平鎮區東社里",
+   "households": 22,
+   "people": 24,
+   "shelter": "東社市民活動中心",
+   "shelter_address": "平鎮區東社里圳南路50巷23號",
+   "village_lon": 121.243408,
+   "village_lat": 24.92185,
+   "lon": 121.244075,
+   "lat": 24.923389,
+   "locate_method": "street"
+  },
+  {
+   "district": "平鎮區",
+   "village": "建安里",
+   "villages": [
+    "建安里"
+   ],
+   "area_text": "平鎮區建安里",
+   "households": 36,
+   "people": 41,
+   "shelter": "東社市民活動中心",
+   "shelter_address": "平鎮區東社里圳南路50巷23號",
+   "village_lon": 121.236194,
+   "village_lat": 24.916141,
+   "lon": 121.244075,
+   "lat": 24.923389,
+   "locate_method": "street"
+  },
+  {
+   "district": "平鎮區",
+   "village": "東勢里",
+   "villages": [
+    "東勢里"
+   ],
+   "area_text": "平鎮區東勢里",
+   "households": 12,
+   "people": 13,
+   "shelter": "東勢市民活動中心",
+   "shelter_address": "平鎮區金陵路5段55號",
+   "village_lon": 121.238165,
+   "village_lat": 24.89876,
+   "lon": 121.231453,
+   "lat": 24.910433,
+   "locate_method": "address"
+  },
+  {
+   "district": "平鎮區",
+   "village": "廣仁里",
+   "villages": [
+    "廣仁里"
+   ],
+   "area_text": "平鎮區廣仁里",
+   "households": 41,
+   "people": 46,
+   "shelter": "廣仁市民活動中心",
+   "shelter_address": "平鎮區廣仁里新光路65巷50號",
+   "village_lon": 121.206335,
+   "village_lat": 24.937503,
+   "lon": 121.206169,
+   "lat": 24.939468,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "平鎮區",
+   "village": "鎮興里",
+   "villages": [
+    "鎮興里"
+   ],
+   "area_text": "平鎮區鎮興里",
+   "households": 5,
+   "people": 5,
+   "shelter": "鎮興市民活動中心",
+   "shelter_address": "平鎮區鎮興里中興路平鎮段229號",
+   "village_lon": 121.193471,
+   "village_lat": 24.907482,
+   "lon": 121.190651,
+   "lat": 24.905076,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "平鎮區",
+   "village": "復旦里",
+   "villages": [
+    "復旦里"
+   ],
+   "area_text": "平鎮區復旦里",
+   "households": 4,
+   "people": 4,
+   "shelter": "文化市民活動中心",
+   "shelter_address": "復興里復興街55號",
+   "village_lon": 121.199875,
+   "village_lat": 24.951142,
+   "lon": 121.204959,
+   "lat": 24.954228,
+   "locate_method": "address"
+  },
+  {
+   "district": "平鎮區",
+   "village": "福林里",
+   "villages": [
+    "福林里"
+   ],
+   "area_text": "平鎮區福林里",
+   "households": 7,
+   "people": 7,
+   "shelter": "福林市民活動中心",
+   "shelter_address": "福林里東豐路326號",
+   "village_lon": 121.221923,
+   "village_lat": 24.899651,
+   "lon": 121.219252,
+   "lat": 24.901868,
+   "locate_method": "address"
+  },
+  {
+   "district": "桃園區",
+   "village": "大林里",
+   "villages": [
+    "大林里"
+   ],
+   "area_text": "桃園區大林里",
+   "households": 148,
+   "people": 148,
+   "shelter": "大林市民活動中心、大林市民活動中心",
+   "shelter_address": "桃園區大原路31號、桃園區大原路31號",
+   "village_lon": 121.323955,
+   "village_lat": 24.975749,
+   "lon": 121.320108,
+   "lat": 24.977783,
+   "locate_method": "address"
+  },
+  {
+   "district": "桃園區",
+   "village": "大樹里",
+   "villages": [
+    "大樹里"
+   ],
+   "area_text": "桃園區大樹里",
+   "households": 96,
+   "people": 96,
+   "shelter": "建德國小",
+   "shelter_address": "延平路265號",
+   "village_lon": 121.319885,
+   "village_lat": 24.978652,
+   "lon": 121.315177,
+   "lat": 24.977023,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "桃園區",
+   "village": "龍壽里",
+   "villages": [
+    "龍壽里"
+   ],
+   "area_text": "桃園區龍壽里",
+   "households": 154,
+   "people": 154,
+   "shelter": "龍岡市民活動中心",
+   "shelter_address": "桃園區國豐二街6號",
+   "village_lon": 121.270764,
+   "village_lat": 24.985021,
+   "lon": 121.281006,
+   "lat": 24.989665,
+   "locate_method": "address"
+  },
+  {
+   "district": "桃園區",
+   "village": "龍山里",
+   "villages": [
+    "龍山里"
+   ],
+   "area_text": "桃園區龍山里",
+   "households": 120,
+   "people": 120,
+   "shelter": "龍岡市民活動中心",
+   "shelter_address": "桃園區國豐二街6號",
+   "village_lon": 121.264937,
+   "village_lat": 24.982465,
+   "lon": 121.281006,
+   "lat": 24.989665,
+   "locate_method": "address"
+  },
+  {
+   "district": "新屋區",
+   "village": "九斗里",
+   "villages": [
+    "九斗里"
+   ],
+   "area_text": "新屋區九斗里",
+   "households": 18,
+   "people": 18,
+   "shelter": "九斗市民活動中心",
+   "shelter_address": "桃園市新屋區長祥路1098號",
+   "village_lon": 121.125663,
+   "village_lat": 24.962215,
+   "lon": 121.125167,
+   "lat": 24.955212,
+   "locate_method": "street"
+  },
+  {
+   "district": "新屋區",
+   "village": "下田里",
+   "villages": [
+    "下田里"
+   ],
+   "area_text": "新屋區下田里",
+   "households": 14,
+   "people": 14,
+   "shelter": "下田市民活動中心",
+   "shelter_address": "桃園市新屋區中山西路二段780號",
+   "village_lon": 121.05829,
+   "village_lat": 24.988058,
+   "lon": 121.059552,
+   "lat": 24.983083,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "新屋區",
+   "village": "下埔里",
+   "villages": [
+    "下埔里"
+   ],
+   "area_text": "新屋區下埔里",
+   "households": 5,
+   "people": 5,
+   "shelter": "下埔市民活動中心",
+   "shelter_address": "新屋區下埔里4鄰后湖10之3號",
+   "village_lon": 121.044892,
+   "village_lat": 25.004909,
+   "lon": 121.045637,
+   "lat": 25.007881,
+   "locate_method": "address"
+  },
+  {
+   "district": "新屋區",
+   "village": "大坡里",
+   "villages": [
+    "大坡里"
+   ],
+   "area_text": "新屋區大坡里",
+   "households": 15,
+   "people": 15,
+   "shelter": "大坡市民活動中心",
+   "shelter_address": "桃園市新屋區大坡里國校路1號",
+   "village_lon": 121.045216,
+   "village_lat": 24.961063,
+   "lon": 121.039798,
+   "lat": 24.957995,
+   "locate_method": "address"
+  },
+  {
+   "district": "新屋區",
+   "village": "永安里",
+   "villages": [
+    "永安里"
+   ],
+   "area_text": "新屋區永安里",
+   "households": 34,
+   "people": 34,
+   "shelter": "永安市民活動中心",
+   "shelter_address": "桃園市新屋區永安里保生路55號",
+   "village_lon": 121.030675,
+   "village_lat": 24.989375,
+   "lon": 121.027768,
+   "lat": 24.988398,
+   "locate_method": "address"
+  },
+  {
+   "district": "新屋區",
+   "village": "永興里",
+   "villages": [
+    "永興里"
+   ],
+   "area_text": "新屋區永興里",
+   "households": 20,
+   "people": 20,
+   "shelter": "永興市民活動中心",
+   "shelter_address": "桃園市新屋區永興里永慶一路273號",
+   "village_lon": 121.032257,
+   "village_lat": 25.006547,
+   "lon": 121.030143,
+   "lat": 25.004229,
+   "locate_method": "address"
+  },
+  {
+   "district": "新屋區",
+   "village": "石牌里",
+   "villages": [
+    "石牌里"
+   ],
+   "area_text": "新屋區石牌里",
+   "households": 8,
+   "people": 8,
+   "shelter": "石牌市民活動中心",
+   "shelter_address": "桃園市新屋區石牌里3鄰東興路二段568號",
+   "village_lon": 121.054001,
+   "village_lat": 25.001429,
+   "lon": 121.052394,
+   "lat": 25.002859,
+   "locate_method": "address"
+  },
+  {
+   "district": "新屋區",
+   "village": "石磊里",
+   "villages": [
+    "石磊里"
+   ],
+   "area_text": "新屋區石磊里",
+   "households": 17,
+   "people": 17,
+   "shelter": "石磊市民活動中心",
+   "shelter_address": "桃園市新屋區石磊里三民路二段276號",
+   "village_lon": 121.088999,
+   "village_lat": 24.9956,
+   "lon": 121.079614,
+   "lat": 24.993294,
+   "locate_method": "address"
+  },
+  {
+   "district": "新屋區",
+   "village": "赤欄里",
+   "villages": [
+    "赤欄里"
+   ],
+   "area_text": "新屋區赤欄里",
+   "households": 12,
+   "people": 12,
+   "shelter": "赤欄市民活動中心",
+   "shelter_address": "桃園市新屋區赤欄里8鄰中山西路2段280號",
+   "village_lon": 121.072761,
+   "village_lat": 24.98414,
+   "lon": 121.071107,
+   "lat": 24.979828,
+   "locate_method": "address"
+  },
+  {
+   "district": "新屋區",
+   "village": "東明里",
+   "villages": [
+    "東明里"
+   ],
+   "area_text": "新屋區東明里",
+   "households": 12,
+   "people": 12,
+   "shelter": "東明市民活動中心",
+   "shelter_address": "新屋區東明里3鄰上庄一路120號",
+   "village_lon": 121.087443,
+   "village_lat": 24.970681,
+   "lon": 121.088139,
+   "lat": 24.971544,
+   "locate_method": "address"
+  },
+  {
+   "district": "新屋區",
+   "village": "社子里",
+   "villages": [
+    "社子里"
+   ],
+   "area_text": "新屋區社子里",
+   "households": 13,
+   "people": 13,
+   "shelter": "社子市民活動中心",
+   "shelter_address": "桃園市新屋區社子里10鄰社福路235號",
+   "village_lon": 121.077869,
+   "village_lat": 24.960535,
+   "lon": 121.082078,
+   "lat": 24.956616,
+   "locate_method": "address"
+  },
+  {
+   "district": "新屋區",
+   "village": "後庄里",
+   "villages": [
+    "後庄里"
+   ],
+   "area_text": "新屋區後庄里",
+   "households": 12,
+   "people": 12,
+   "shelter": "後庄市民活動中心",
+   "shelter_address": "桃園市後庄里5鄰東福路二段515號",
+   "village_lon": 121.021929,
+   "village_lat": 24.950627,
+   "lon": 121.01976,
+   "lat": 24.951087,
+   "locate_method": "address"
+  },
+  {
+   "district": "新屋區",
+   "village": "後湖里",
+   "villages": [
+    "後湖里"
+   ],
+   "area_text": "新屋區後湖里",
+   "households": 8,
+   "people": 8,
+   "shelter": "後湖市民活動中心",
+   "shelter_address": "桃園市新屋區後湖里6鄰三民路一段68號",
+   "village_lon": 121.090095,
+   "village_lat": 24.983647,
+   "lon": 121.096076,
+   "lat": 24.977113,
+   "locate_method": "address"
+  },
+  {
+   "district": "新屋區",
+   "village": "埔頂里",
+   "villages": [
+    "埔頂里"
+   ],
+   "area_text": "新屋區埔頂里",
+   "households": 26,
+   "people": 26,
+   "shelter": "埔頂市民活動中心",
+   "shelter_address": "新屋區埔頂里埔頂路279巷50號",
+   "village_lon": 121.106674,
+   "village_lat": 24.955859,
+   "lon": 121.10585,
+   "lat": 24.958319,
+   "locate_method": "street"
+  },
+  {
+   "district": "新屋區",
+   "village": "望間里",
+   "villages": [
+    "望間里"
+   ],
+   "area_text": "新屋區望間里",
+   "households": 15,
+   "people": 15,
+   "shelter": "望間第一市民活動中心",
+   "shelter_address": "桃園市新屋區望間里4鄰25號",
+   "village_lon": 121.056494,
+   "village_lat": 24.94755,
+   "lon": 121.057782,
+   "lat": 24.948977,
+   "locate_method": "address"
+  },
+  {
+   "district": "新屋區",
+   "village": "深圳里",
+   "villages": [
+    "深圳里"
+   ],
+   "area_text": "新屋區深圳里",
+   "households": 30,
+   "people": 30,
+   "shelter": "深圳市民活動中心",
+   "shelter_address": "桃園市新屋區深圳里4鄰20-5號",
+   "village_lon": 121.008385,
+   "village_lat": 24.961388,
+   "lon": 121.008385,
+   "lat": 24.961388,
+   "locate_method": "village"
+  },
+  {
+   "district": "新屋區",
+   "village": "清華里",
+   "villages": [
+    "清華里"
+   ],
+   "area_text": "新屋區清華里",
+   "households": 32,
+   "people": 32,
+   "shelter": "清華市民活動中心",
+   "shelter_address": "新屋區清華里2鄰清文路229號(4樓)",
+   "village_lon": 121.120064,
+   "village_lat": 24.98071,
+   "lon": 121.115675,
+   "lat": 24.973488,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "新屋區",
+   "village": "蚵間里",
+   "villages": [
+    "蚵間里"
+   ],
+   "area_text": "新屋區蚵間里",
+   "households": 31,
+   "people": 31,
+   "shelter": "蚵間市民活動中心",
+   "shelter_address": "桃園市新屋區蚵間里東福路三段476號",
+   "village_lon": 120.995472,
+   "village_lat": 24.946048,
+   "lon": 120.999533,
+   "lat": 24.945737,
+   "locate_method": "address"
+  },
+  {
+   "district": "新屋區",
+   "village": "新生里",
+   "villages": [
+    "新生里"
+   ],
+   "area_text": "新屋區新生里",
+   "households": 21,
+   "people": 21,
+   "shelter": "新屋區婦幼館",
+   "shelter_address": "桃園市新屋區中山路370號",
+   "village_lon": 121.101263,
+   "village_lat": 24.97568,
+   "lon": 121.104198,
+   "lat": 24.972874,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "新屋區",
+   "village": "槺榔里",
+   "villages": [
+    "槺榔里"
+   ],
+   "area_text": "新屋區槺榔里",
+   "households": 13,
+   "people": 13,
+   "shelter": "槺榔市民活動中心",
+   "shelter_address": "新屋區槺榔里8鄰保安路439號",
+   "village_lon": 121.046816,
+   "village_lat": 24.971846,
+   "lon": 121.050672,
+   "lat": 24.971406,
+   "locate_method": "address"
+  },
+  {
+   "district": "新屋區",
+   "village": "頭洲里",
+   "villages": [
+    "頭洲里"
+   ],
+   "area_text": "新屋區頭洲里",
+   "households": 27,
+   "people": 27,
+   "shelter": "頭洲市民活動中心",
+   "shelter_address": "新屋區頭洲里福洲一街40號二樓",
+   "village_lon": 121.146112,
+   "village_lat": 24.957886,
+   "lon": 121.146022,
+   "lat": 24.963484,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "新屋區",
+   "village": "笨港里",
+   "villages": [
+    "笨港里"
+   ],
+   "area_text": "新屋區笨港里",
+   "households": 30,
+   "people": 30,
+   "shelter": "笨港市民活動中心、松柏會老人文康中心",
+   "shelter_address": "新屋區笨港里2鄰聖賢路39號、新屋區笨港里2鄰文福路36號",
+   "village_lon": 121.021666,
+   "village_lat": 24.976336,
+   "lon": 121.026588,
+   "lat": 24.975833,
+   "locate_method": "address"
+  },
+  {
+   "district": "新屋區",
+   "village": "新屋里",
+   "villages": [
+    "新屋里"
+   ],
+   "area_text": "新屋區新屋里",
+   "households": 19,
+   "people": 19,
+   "shelter": "新屋市民活動中心",
+   "shelter_address": "桃園市新屋區中山路267巷1號",
+   "village_lon": 121.10664,
+   "village_lat": 24.970215,
+   "lon": 121.104985,
+   "lat": 24.972401,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "楊梅區",
+   "village": "水美里",
+   "villages": [
+    "水美里"
+   ],
+   "area_text": "楊梅區月眉橋-水美里",
+   "households": 5,
+   "people": 5,
+   "shelter": "水美社區活動中心",
+   "shelter_address": "楊梅區楊新路二段2之1號",
+   "village_lon": 121.136158,
+   "village_lat": 24.919638,
+   "lon": 121.137079,
+   "lat": 24.918994,
+   "locate_method": "address"
+  },
+  {
+   "district": "楊梅區",
+   "village": "瑞原里",
+   "villages": [
+    "瑞原里",
+    "上田里"
+   ],
+   "area_text": "楊梅區楊新路3段至4段老飯店-瑞原里、上田里",
+   "households": 20,
+   "people": 21,
+   "shelter": "瑞原社區活動中心",
+   "shelter_address": "楊梅區瑞原里民豐路506之1號",
+   "village_lon": 121.116376,
+   "village_lat": 24.928002,
+   "lon": 121.112014,
+   "lat": 24.929769,
+   "locate_method": "address"
+  },
+  {
+   "district": "楊梅區",
+   "village": "員本里",
+   "villages": [
+    "員本里"
+   ],
+   "area_text": "楊梅區民有路垃圾場旁-員本里",
+   "households": 23,
+   "people": 24,
+   "shelter": "員本社區活動中心",
+   "shelter_address": "楊梅區員本里2鄰員本路532之1號",
+   "village_lon": 121.097637,
+   "village_lat": 24.942417,
+   "lon": 121.106168,
+   "lat": 24.938356,
+   "locate_method": "address"
+  },
+  {
+   "district": "楊梅區",
+   "village": "富豐里",
+   "villages": [
+    "富豐里"
+   ],
+   "area_text": "楊梅區新明街地下道-富豐里",
+   "households": 41,
+   "people": 41,
+   "shelter": "富豐社區活動中心",
+   "shelter_address": "楊梅區新明街347巷2弄1號、一樓",
+   "village_lon": 121.081691,
+   "village_lat": 24.925186,
+   "lon": 121.074855,
+   "lat": 24.931694,
+   "locate_method": "street"
+  },
+  {
+   "district": "楊梅區",
+   "village": "仁美里",
+   "villages": [
+    "仁美里"
+   ],
+   "area_text": "楊梅區埔心火車站後方-仁美里",
+   "households": 8,
+   "people": 8,
+   "shelter": "金龍社區活動中心",
+   "shelter_address": "楊梅區金龍里中興路236-1號",
+   "village_lon": 121.185771,
+   "village_lat": 24.919065,
+   "lon": 121.187252,
+   "lat": 24.914479,
+   "locate_method": "street"
+  },
+  {
+   "district": "楊梅區",
+   "village": "豐野里",
+   "villages": [
+    "豐野里"
+   ],
+   "area_text": "楊梅區中正路-豐野里",
+   "households": 15,
+   "people": 16,
+   "shelter": "豐野社區活動中心",
+   "shelter_address": "楊梅區豐野里信義街83巷25弄23號",
+   "village_lon": 121.080741,
+   "village_lat": 24.94231,
+   "lon": 121.084062,
+   "lat": 24.93584,
+   "locate_method": "street"
+  },
+  {
+   "district": "楊梅區",
+   "village": "楊明里",
+   "villages": [
+    "楊明里"
+   ],
+   "area_text": "楊梅區中山北路一段(天成醫院至交流道)北上側-楊明里",
+   "households": 46,
+   "people": 46,
+   "shelter": "大合社區活動中心",
+   "shelter_address": "楊梅區大同里自立街2號",
+   "village_lon": 121.16164,
+   "village_lat": 24.911995,
+   "lon": 121.149137,
+   "lat": 24.910932,
+   "locate_method": "address"
+  },
+  {
+   "district": "楊梅區",
+   "village": "上田里",
+   "villages": [
+    "上田里"
+   ],
+   "area_text": "楊梅區高平路360巷5號-上田里",
+   "households": 3,
+   "people": 4,
+   "shelter": "上田社區活動中心",
+   "shelter_address": "楊梅區上田里和平路87號2樓",
+   "village_lon": 121.129953,
+   "village_lat": 24.942831,
+   "lon": 121.127922,
+   "lat": 24.93882,
+   "locate_method": "street"
+  },
+  {
+   "district": "龍潭區",
+   "village": "上林里",
+   "villages": [
+    "上林里"
+   ],
+   "area_text": "龍潭區上林里",
+   "households": 1,
+   "people": 1,
+   "shelter": "龍潭高中",
+   "shelter_address": "神龍路155號",
+   "village_lon": 121.208696,
+   "village_lat": 24.853345,
+   "lon": 121.213087,
+   "lat": 24.861473,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "龍潭區",
+   "village": "龍星里",
+   "villages": [
+    "龍星里"
+   ],
+   "area_text": "龍潭區龍星里",
+   "households": 1,
+   "people": 1,
+   "shelter": "龍潭國小",
+   "shelter_address": "南龍路13號",
+   "village_lon": 121.216725,
+   "village_lat": 24.861927,
+   "lon": 121.213652,
+   "lat": 24.86391,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "龍潭區",
+   "village": "東興里",
+   "villages": [
+    "東興里"
+   ],
+   "area_text": "龍潭區東興里",
+   "households": 1,
+   "people": 1,
+   "shelter": "武漢國小",
+   "shelter_address": "武漢路100號",
+   "village_lon": 121.23809,
+   "village_lat": 24.87317,
+   "lon": 121.234572,
+   "lat": 24.870849,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "龍潭區",
+   "village": "聖德里",
+   "villages": [
+    "聖德里"
+   ],
+   "area_text": "龍潭區聖德里",
+   "households": 6,
+   "people": 6,
+   "shelter": "德龍國小",
+   "shelter_address": "聖亭路八德段451巷140號",
+   "village_lon": 121.20024,
+   "village_lat": 24.88254,
+   "lon": 121.194844,
+   "lat": 24.88224,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "龜山區",
+   "village": "山頂里",
+   "villages": [
+    "山頂里"
+   ],
+   "area_text": "龜山區山頂里",
+   "households": 4,
+   "people": 4,
+   "shelter": "山頂市民活動中心",
+   "shelter_address": "龜山區明興街36號",
+   "village_lon": 121.330441,
+   "village_lat": 24.984097,
+   "lon": 121.330585,
+   "lat": 24.986068,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "龜山區",
+   "village": "山福里",
+   "villages": [
+    "山福里"
+   ],
+   "area_text": "龜山區山福里",
+   "households": 5,
+   "people": 5,
+   "shelter": "山福里集會所",
+   "shelter_address": "龜山區中興路152號",
+   "village_lon": 121.329556,
+   "village_lat": 24.990258,
+   "lon": 121.332193,
+   "lat": 24.988854,
+   "locate_method": "address"
+  },
+  {
+   "district": "龜山區",
+   "village": "迴龍里",
+   "villages": [
+    "迴龍里"
+   ],
+   "area_text": "龜山區迴龍里",
+   "households": 12,
+   "people": 14,
+   "shelter": "龍華市民活動中心",
+   "shelter_address": "龜山區龍華里萬壽路一段422巷22弄43-1號",
+   "village_lon": 121.405317,
+   "village_lat": 25.020958,
+   "lon": 121.40088,
+   "lat": 25.017776,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "龜山區",
+   "village": "龍華里",
+   "villages": [
+    "龍華里"
+   ],
+   "area_text": "龜山區龍華里",
+   "households": 6,
+   "people": 6,
+   "shelter": "龍華市民活動中心",
+   "shelter_address": "龜山區龍華里萬壽路一段422巷22弄43-1號",
+   "village_lon": 121.400459,
+   "village_lat": 25.018405,
+   "lon": 121.40088,
+   "lat": 25.017776,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "龜山區",
+   "village": "龍壽里",
+   "villages": [
+    "龍壽里"
+   ],
+   "area_text": "龜山區龍壽里",
+   "households": 3,
+   "people": 3,
+   "shelter": "龍華市民活動中心",
+   "shelter_address": "龜山區龍華里萬壽路一段422巷22弄43-1號",
+   "village_lon": 121.386302,
+   "village_lat": 25.007015,
+   "lon": 121.40088,
+   "lat": 25.017776,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "龜山區",
+   "village": "山福里",
+   "villages": [
+    "山福里"
+   ],
+   "area_text": "龜山區山福里",
+   "households": 4,
+   "people": 4,
+   "shelter": "山頂市民活動中心",
+   "shelter_address": "龜山區明興街36號",
+   "village_lon": 121.329556,
+   "village_lat": 24.990258,
+   "lon": 121.330585,
+   "lat": 24.986068,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "觀音區",
+   "village": "白玉里",
+   "villages": [
+    "白玉里"
+   ],
+   "area_text": "觀音區白玉里",
+   "households": 2,
+   "people": 2,
+   "shelter": "觀音區公所綠資源中心",
+   "shelter_address": "觀音區觀新路56號",
+   "village_lon": 121.088237,
+   "village_lat": 25.049705,
+   "lon": 121.083528,
+   "lat": 25.028089,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "觀音區",
+   "village": "武威里",
+   "villages": [
+    "武威里"
+   ],
+   "area_text": "觀音區武威里",
+   "households": 10,
+   "people": 10,
+   "shelter": "武威市民活動中心",
+   "shelter_address": "觀音區武威里4鄰武威一路10號",
+   "village_lon": 121.074432,
+   "village_lat": 25.025044,
+   "lon": 121.073059,
+   "lat": 25.028236,
+   "locate_method": "address"
+  },
+  {
+   "district": "觀音區",
+   "village": "三和里",
+   "villages": [
+    "三和里"
+   ],
+   "area_text": "觀音區三和里",
+   "households": 3,
+   "people": 3,
+   "shelter": "三和市民活動中心",
+   "shelter_address": "觀音區三和里5鄰快速路九段783巷62號",
+   "village_lon": 121.083518,
+   "village_lat": 25.015777,
+   "lon": 121.079031,
+   "lat": 25.014931,
+   "locate_method": "street"
+  },
+  {
+   "district": "觀音區",
+   "village": "保生里",
+   "villages": [
+    "保生里"
+   ],
+   "area_text": "觀音區保生里",
+   "households": 1,
+   "people": 1,
+   "shelter": "保生市民活動中心",
+   "shelter_address": "觀音區保生里11鄰保成路32號",
+   "village_lon": 121.050631,
+   "village_lat": 25.017216,
+   "lon": 121.055976,
+   "lat": 25.015767,
+   "locate_method": "address"
+  },
+  {
+   "district": "觀音區",
+   "village": "金湖里",
+   "villages": [
+    "金湖里"
+   ],
+   "area_text": "觀音區金湖里",
+   "households": 7,
+   "people": 7,
+   "shelter": "大同市民活動中心",
+   "shelter_address": "觀音區新富路一段595號",
+   "village_lon": 121.111438,
+   "village_lat": 25.020174,
+   "lon": 121.137879,
+   "lat": 25.003648,
+   "locate_method": "address"
+  },
+  {
+   "district": "觀音區",
+   "village": "新坡里",
+   "villages": [
+    "新坡里"
+   ],
+   "area_text": "觀音區新坡里",
+   "households": 1,
+   "people": 1,
+   "shelter": "廣福市民活動中心、大同市民活動中心",
+   "shelter_address": "觀音區福山路二段403巷6號、觀音區新富路一段595號",
+   "village_lon": 121.13307,
+   "village_lat": 25.02316,
+   "lon": 121.153242,
+   "lat": 25.018809,
+   "locate_method": "shelter"
+  },
+  {
+   "district": "觀音區",
+   "village": "富源里",
+   "villages": [
+    "富源里"
+   ],
+   "area_text": "觀音區富源里",
+   "households": 3,
+   "people": 3,
+   "shelter": "富源市民活動中心",
+   "shelter_address": "觀音區富源里新富路801巷65號",
+   "village_lon": 121.140463,
+   "village_lat": 24.978073,
+   "lon": 121.141785,
+   "lat": 24.999161,
+   "locate_method": "street"
+  }
+ ],
+ "flood_history": [
+  {
+   "no": 1,
+   "district": "八德區",
+   "location": "高城六街高城公園",
+   "cause": "農田水利溝下游通水斷面小",
+   "countermeasure": "水務局業已辦理完成「高城社區B幹線雨水下水道工程」，截流上游排水容量，辦理改善。",
+   "lon": 121.273802,
+   "lat": 24.978714,
+   "locate_method": "street"
+  },
+  {
+   "no": 2,
+   "district": "八德區",
+   "location": "介壽路2段685巷50、66弄",
+   "cause": "路側溝通水斷面不足",
+   "countermeasure": "公所業已辦理完成路側溝通水斷面加大、加深改善工程",
+   "lon": 121.300791,
+   "lat": 24.965485,
+   "locate_method": "address-lane"
+  },
+  {
+   "no": 3,
+   "district": "八德區",
+   "location": "廣福路1184號",
+   "cause": "長坡溪通水斷面不足",
+   "countermeasure": "水務局業規劃於長坡溪護岸高度加高及加裝逆止閥辦理改善",
+   "lon": 121.298251,
+   "lat": 24.959644,
+   "locate_method": "street"
+  },
+  {
+   "no": 4,
+   "district": "八德區",
+   "location": "介壽路二段596巷",
+   "cause": "側溝不易排水",
+   "countermeasure": "水務局業已增設抽水機及逆止閥設施",
+   "lon": 121.29982,
+   "lat": 24.9381,
+   "locate_method": "street"
+  },
+  {
+   "no": 5,
+   "district": "大園區",
+   "location": "居善醫院地勢低",
+   "cause": "地勢低窪",
+   "countermeasure": "已改善完成",
+   "lon": null,
+   "lat": null,
+   "locate_method": "none"
+  },
+  {
+   "no": 6,
+   "district": "大園區",
+   "location": "中華路68巷，119號，138號",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "已改善完成",
+   "lon": 121.200545,
+   "lat": 25.068203,
+   "locate_method": "street"
+  },
+  {
+   "no": 7,
+   "district": "大園區",
+   "location": "忠孝一街",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "已改善完成",
+   "lon": 121.198723,
+   "lat": 25.066291,
+   "locate_method": "street"
+  },
+  {
+   "no": 8,
+   "district": "大園區",
+   "location": "橫峰里2鄰民安路341號",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "已改善完成",
+   "lon": 121.201973,
+   "lat": 25.067398,
+   "locate_method": "address"
+  },
+  {
+   "no": 9,
+   "district": "大園區",
+   "location": "橫峰里36鄰民安路150巷1號",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "已改善完成",
+   "lon": 121.204039,
+   "lat": 25.064264,
+   "locate_method": "street"
+  },
+  {
+   "no": 10,
+   "district": "大園區",
+   "location": "埔心里27鄰中正東路一段727號",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "已改善完成",
+   "lon": 121.230576,
+   "lat": 25.038201,
+   "locate_method": "address"
+  },
+  {
+   "no": 11,
+   "district": "大園區",
+   "location": "竹圍國中",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "已改善完成",
+   "lon": 121.238647,
+   "lat": 25.109701,
+   "locate_method": "facility"
+  },
+  {
+   "no": 12,
+   "district": "大園區",
+   "location": "中正東路一段(埔心池旁)",
+   "cause": "",
+   "countermeasure": "改善完成",
+   "lon": 121.228542,
+   "lat": 25.03934,
+   "locate_method": "street"
+  },
+  {
+   "no": 13,
+   "district": "大園區",
+   "location": "坑菓路218巷",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.261372,
+   "lat": 25.08148,
+   "locate_method": "street"
+  },
+  {
+   "no": 14,
+   "district": "大園區",
+   "location": "潮音二路277巷牛頭橋",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.168743,
+   "lat": 25.074718,
+   "locate_method": "street"
+  },
+  {
+   "no": 15,
+   "district": "大園區",
+   "location": "國際路一段135號、105巷",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.18845,
+   "lat": 25.067732,
+   "locate_method": "address"
+  },
+  {
+   "no": 16,
+   "district": "大園區",
+   "location": "民溪七路",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.199815,
+   "lat": 25.026496,
+   "locate_method": "street"
+  },
+  {
+   "no": 17,
+   "district": "大園區",
+   "location": "溪海里李仔溪崁橋",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.189353,
+   "lat": 25.040929,
+   "locate_method": "village"
+  },
+  {
+   "no": 18,
+   "district": "大園區",
+   "location": "桃園市大園區忠孝一街81號",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.199307,
+   "lat": 25.066783,
+   "locate_method": "address"
+  },
+  {
+   "no": 19,
+   "district": "大園區",
+   "location": "和平西路一段680巷",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.188553,
+   "lat": 25.050157,
+   "locate_method": "street"
+  },
+  {
+   "no": 20,
+   "district": "大園區",
+   "location": "和平西路二段2號",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.182494,
+   "lat": 25.039073,
+   "locate_method": "address"
+  },
+  {
+   "no": 21,
+   "district": "大園區",
+   "location": "和平西路二段328號",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.177274,
+   "lat": 25.033172,
+   "locate_method": "address"
+  },
+  {
+   "no": 22,
+   "district": "大園區",
+   "location": "和平二街130號",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.198498,
+   "lat": 25.062655,
+   "locate_method": "address"
+  },
+  {
+   "no": 23,
+   "district": "大園區",
+   "location": "平南路77巷",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.179032,
+   "lat": 25.040396,
+   "locate_method": "street"
+  },
+  {
+   "no": 24,
+   "district": "大園區",
+   "location": "內海里古亭路軍史公園",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.197601,
+   "lat": 25.093969,
+   "locate_method": "street"
+  },
+  {
+   "no": 25,
+   "district": "大園區",
+   "location": "華興路二段轉彎處",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.201525,
+   "lat": 25.039004,
+   "locate_method": "street"
+  },
+  {
+   "no": 26,
+   "district": "大園區",
+   "location": "光明街14號",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.249956,
+   "lat": 25.108983,
+   "locate_method": "address"
+  },
+  {
+   "no": 27,
+   "district": "大園區",
+   "location": "中山南路旁巷子(近中山南路)",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.199822,
+   "lat": 25.059891,
+   "locate_method": "street"
+  },
+  {
+   "no": 28,
+   "district": "大園區",
+   "location": "中山南路旁巷子(近大觀路)",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.199822,
+   "lat": 25.059891,
+   "locate_method": "street"
+  },
+  {
+   "no": 29,
+   "district": "大園區",
+   "location": "華興路與和平西路口",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.198317,
+   "lat": 25.050556,
+   "locate_method": "street"
+  },
+  {
+   "no": 30,
+   "district": "大園區",
+   "location": "中華路68巷，119號，138號",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.200545,
+   "lat": 25.068203,
+   "locate_method": "street"
+  },
+  {
+   "no": 31,
+   "district": "大園區",
+   "location": "中正東路一段840巷",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.228542,
+   "lat": 25.03934,
+   "locate_method": "street"
+  },
+  {
+   "no": 32,
+   "district": "大園區",
+   "location": "北港里西濱路三段905巷23號",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.157976,
+   "lat": 25.075553,
+   "locate_method": "street"
+  },
+  {
+   "no": 33,
+   "district": "大園區",
+   "location": "五青路382巷133號",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.236983,
+   "lat": 25.019725,
+   "locate_method": "street"
+  },
+  {
+   "no": 34,
+   "district": "大園區",
+   "location": "內海里水燈窟",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.186411,
+   "lat": 25.083964,
+   "locate_method": "village"
+  },
+  {
+   "no": 35,
+   "district": "大園區",
+   "location": "西濱路二段2巷126弄145-2號",
+   "cause": "雨量過大，排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.189326,
+   "lat": 25.090431,
+   "locate_method": "street"
+  },
+  {
+   "no": 36,
+   "district": "中壢區",
+   "location": "環中東路二段(近莒光公園)",
+   "cause": "地勢低窪",
+   "countermeasure": "已進行工程改善",
+   "lon": 121.235288,
+   "lat": 24.9487,
+   "locate_method": "street"
+  },
+  {
+   "no": 37,
+   "district": "中壢區",
+   "location": "中華路二段281號(YKK旁)",
+   "cause": "地勢低窪",
+   "countermeasure": "已進行工程改善",
+   "lon": 121.23721,
+   "lat": 24.96416,
+   "locate_method": "address"
+  },
+  {
+   "no": 38,
+   "district": "中壢區",
+   "location": "龍岡路三段至游泳路口",
+   "cause": "地勢低窪",
+   "countermeasure": "已進行工程改善",
+   "lon": 121.232426,
+   "lat": 24.935751,
+   "locate_method": "street"
+  },
+  {
+   "no": 39,
+   "district": "平鎮區",
+   "location": "文化街48巷38-1號(社區地下室)",
+   "cause": "社區地下室抽水機損壞",
+   "countermeasure": "派遣抽水機抽水",
+   "lon": 121.202375,
+   "lat": 24.955698,
+   "locate_method": "street"
+  },
+  {
+   "no": 40,
+   "district": "平鎮區",
+   "location": "中豐路南勢二段460巷106號",
+   "cause": "水溝垃圾堵塞",
+   "countermeasure": "垃圾清除派遣抽水機抽水",
+   "lon": 121.217146,
+   "lat": 24.947142,
+   "locate_method": "street"
+  },
+  {
+   "no": 41,
+   "district": "平鎮區",
+   "location": "南安路33巷",
+   "cause": "下游通水斷面排放不足",
+   "countermeasure": "派遣抽水機抽水",
+   "lon": 121.208267,
+   "lat": 24.914869,
+   "locate_method": "street"
+  },
+  {
+   "no": 42,
+   "district": "平鎮區",
+   "location": "平東路650巷",
+   "cause": "下游通水斷面排放不足",
+   "countermeasure": "派遣抽水機抽水",
+   "lon": 121.242678,
+   "lat": 24.913037,
+   "locate_method": "street"
+  },
+  {
+   "no": 43,
+   "district": "平鎮區",
+   "location": "快速路三段與高幼路(涵洞)",
+   "cause": "下游通水斷面排放不足",
+   "countermeasure": "派遣抽水機抽水",
+   "lon": 121.200776,
+   "lat": 24.930291,
+   "locate_method": "street"
+  },
+  {
+   "no": 44,
+   "district": "平鎮區",
+   "location": "南華街229號",
+   "cause": "水溝堵塞",
+   "countermeasure": "派遣抽水機抽水",
+   "lon": 121.214249,
+   "lat": 24.917499,
+   "locate_method": "address"
+  },
+  {
+   "no": 45,
+   "district": "平鎮區",
+   "location": "中豐路南勢二段251巷底",
+   "cause": "土地佔用，無法排水",
+   "countermeasure": "派遣抽水機抽水",
+   "lon": 121.217146,
+   "lat": 24.947142,
+   "locate_method": "street"
+  },
+  {
+   "no": 46,
+   "district": "平鎮區",
+   "location": "中豐路166號",
+   "cause": "水路未接通",
+   "countermeasure": "派遣抽水機抽水",
+   "lon": 121.216454,
+   "lat": 24.943164,
+   "locate_method": "address"
+  },
+  {
+   "no": 47,
+   "district": "桃園區",
+   "location": "中山路1290巷及1288巷",
+   "cause": "桃園區裕和街下方水利溝渠因排水斷面不足，溢淹於道路。",
+   "countermeasure": "行政院農業委員會農田水利署桃園管理處確實執行管控水門工作,並執行桃園大圳2-5號池進水路維管清淤工作",
+   "lon": 121.285375,
+   "lat": 24.989446,
+   "locate_method": "street"
+  },
+  {
+   "no": 48,
+   "district": "桃園區",
+   "location": "春日路與雙峰路口",
+   "cause": "南崁溪水位超過雨水下水道出水口頂部時，致使下水道及側溝排水無法宣洩。",
+   "countermeasure": "該路段嚴重積水時,派員設置交通錐,維護行車安全。",
+   "lon": 121.311628,
+   "lat": 25.010012,
+   "locate_method": "street"
+  },
+  {
+   "no": 49,
+   "district": "桃園區",
+   "location": "泰山街與中山路口",
+   "cause": "中山路排水溝淤積淤。",
+   "countermeasure": "本公所已派員完成清淤",
+   "lon": 121.298063,
+   "lat": 24.990447,
+   "locate_method": "street"
+  },
+  {
+   "no": 50,
+   "district": "桃園區",
+   "location": "龍安街與國強一街口",
+   "cause": "龍安街排入雨水下水道連管阻塞。",
+   "countermeasure": "水務局函文請路權單位養護工程處派員清淤",
+   "lon": 121.279256,
+   "lat": 24.991842,
+   "locate_method": "street"
+  },
+  {
+   "no": 51,
+   "district": "桃園區",
+   "location": "龍壽街與龍泉二街口",
+   "cause": "龍壽街排水量過大，現有排水系統無法負荷。",
+   "countermeasure": "水務局將新設兩水箱涵，排放至是管區域排水上中福支線。",
+   "lon": 121.269092,
+   "lat": 24.981358,
+   "locate_method": "street"
+  },
+  {
+   "no": 52,
+   "district": "桃園區",
+   "location": "經國路與莊敬路口",
+   "cause": "經國路排入雨水下水道連接管阻塞。",
+   "countermeasure": "本公所已派員清整纜線完成,後續由路權單位養工處維護連接管暢通。",
+   "lon": 121.306291,
+   "lat": 25.017082,
+   "locate_method": "street"
+  },
+  {
+   "no": 53,
+   "district": "新屋區",
+   "location": "新屋區笨港里埔和路231號",
+   "cause": "",
+   "countermeasure": "解除列管",
+   "lon": 121.024733,
+   "lat": 24.967702,
+   "locate_method": "address"
+  },
+  {
+   "no": 54,
+   "district": "新屋區",
+   "location": "新屋區笨港里文化路二段1620號前",
+   "cause": "",
+   "countermeasure": "解除列管",
+   "lon": 121.027054,
+   "lat": 24.977071,
+   "locate_method": "address"
+  },
+  {
+   "no": 55,
+   "district": "楊梅區",
+   "location": "高獅路813巷",
+   "cause": "1.道路高程與下游有落差。2.其他巷弄排水匯集",
+   "countermeasure": "將其他巷弄排水引流至其他溝渠，減少高獅路813巷排水壓力",
+   "lon": 121.163426,
+   "lat": 24.92458,
+   "locate_method": "street"
+  },
+  {
+   "no": 56,
+   "district": "楊梅區",
+   "location": "台一線",
+   "cause": "1.人行道側式排水孔多有損壞及阻塞。2.人為設置斜坡或遮蔽排水孔。",
+   "countermeasure": "已逐年派工維修排水孔",
+   "lon": null,
+   "lat": null,
+   "locate_method": "none"
+  },
+  {
+   "no": 57,
+   "district": "楊梅區",
+   "location": "三元街",
+   "cause": "雨水下水道與側溝未能連通，排水效能不足",
+   "countermeasure": "已安排連通管工程",
+   "lon": 121.168928,
+   "lat": 24.910501,
+   "locate_method": "street"
+  },
+  {
+   "no": 58,
+   "district": "龍潭區",
+   "location": "中央街與工二路口",
+   "cause": "溝渠下游束縮及洩水流向問題",
+   "countermeasure": "抽水機抽水",
+   "lon": 121.205632,
+   "lat": 24.882556,
+   "locate_method": "street"
+  },
+  {
+   "no": 59,
+   "district": "觀音區",
+   "location": "觀音溪出海口右岸堤岸後方",
+   "cause": "觀音溪水位過高且漲潮無法排出",
+   "countermeasure": "加派抽水機並拉管至出海口",
+   "lon": null,
+   "lat": null,
+   "locate_method": "none"
+  },
+  {
+   "no": 60,
+   "district": "觀音區",
+   "location": "中山路二段661號",
+   "cause": "建築物排水不良",
+   "countermeasure": "建物前堆置砂包",
+   "lon": 121.13605,
+   "lat": 25.012995,
+   "locate_method": "address"
+  },
+  {
+   "no": 61,
+   "district": "觀音區",
+   "location": "和平路1號",
+   "cause": "強降雨",
+   "countermeasure": "拉設封鎖線",
+   "lon": 121.080511,
+   "lat": 25.036879,
+   "locate_method": "address"
+  },
+  {
+   "no": 62,
+   "district": "觀音區",
+   "location": "文林路415巷11號",
+   "cause": "強降雨",
+   "countermeasure": "拉設封鎖線",
+   "lon": 121.128148,
+   "lat": 25.024003,
+   "locate_method": "street"
+  },
+  {
+   "no": 63,
+   "district": "觀音區",
+   "location": "中山路一段1065巷39號",
+   "cause": "強降雨埤塘水位溢出民房地勢低窪",
+   "countermeasure": "拉設封鎖線並請警消協助",
+   "lon": 121.099161,
+   "lat": 25.031515,
+   "locate_method": "street"
+  },
+  {
+   "no": 64,
+   "district": "觀音區",
+   "location": "新生路76巷8弄5號",
+   "cause": "建築物排水不良",
+   "countermeasure": "建物前堆置砂包並檢討排水",
+   "lon": 121.141973,
+   "lat": 25.023161,
+   "locate_method": "street"
+  },
+  {
+   "no": 65,
+   "district": "觀音區",
+   "location": "新富路290號",
+   "cause": "路側溝阻塞",
+   "countermeasure": "派員清除雜物",
+   "lon": 121.136194,
+   "lat": 24.996748,
+   "locate_method": "address"
+  },
+  {
+   "no": 66,
+   "district": "觀音區",
+   "location": "草漯里259之2號(安可土雞城)",
+   "cause": "強降雨未設置路側溝",
+   "countermeasure": "拉設封鎖線",
+   "lon": 121.132772,
+   "lat": 25.058599,
+   "locate_method": "village"
+  },
+  {
+   "no": 67,
+   "district": "觀音區",
+   "location": "大觀路四段101號(世紀鋼鐵後門)",
+   "cause": "地勢低窪私設通路未設置排水溝",
+   "countermeasure": "拉設封鎖線",
+   "lon": 121.11203,
+   "lat": 25.035067,
+   "locate_method": "address"
+  },
+  {
+   "no": 68,
+   "district": "觀音區",
+   "location": "台61線北上平面道路與忠孝路口",
+   "cause": "強降雨",
+   "countermeasure": "拉設封鎖線",
+   "lon": 121.139952,
+   "lat": 25.051301,
+   "locate_method": "street"
+  },
+  {
+   "no": 69,
+   "district": "觀音區",
+   "location": "九如一街五福三街",
+   "cause": "強降雨側溝排水阻塞",
+   "countermeasure": "拉設封鎖線側溝清淤",
+   "lon": 121.143081,
+   "lat": 25.042107,
+   "locate_method": "intersection"
+  }
+ ],
+ "hotspots": [
+  {
+   "district": "八德區",
+   "location": "介壽路二段583巷",
+   "cause": "114年3月15日發生短暫強降雨，道路側溝排水宣洩不及，導致道路有積淹水情形。",
+   "countermeasure": "改善介壽路二段583巷至大興路之水路，調整現況水路斷面，並改善農水路與排水路交錯，造成排水斷面縮減，由桃園市政府水務局進行規劃設計，公所辦理工程發包作業。",
+   "lon": 121.29982,
+   "lat": 24.9381,
+   "locate_method": "street"
+  },
+  {
+   "district": "八德區",
+   "location": "高城六街",
+   "cause": "排水採重力式排水，排至埔心溪上中福分線(區排)，排水路因區排外水位高漲，致溢流回地下道造成積水，待水位下降後及退水。",
+   "countermeasure": "本所針對該地下道採以隨時通報派員現場警戒管制方式辦理。未來將俟台鐵辦理鐵路地下化後將得以改善。",
+   "lon": 121.273802,
+   "lat": 24.978714,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "中正東路一段840巷",
+   "cause": "1、高速公路兩側排水路，三塊厝支線因強降雨造成水位高漲，造成聯外水路無法排入，大園區公所已調度抽水機進行抽排，俟三塊厝排水水位稍微降低後，完成中正東路一段840巷淹水改善作業。(107.08公所已完成)2、持續觀察，協調高工局、水務局及相關單位辦理會勘，建議重新調整高速公路集水區排放範圍，以及三塊厝支線旁布設機動型抽水機。3、110年8月4日豪大雨，當日在1小時降下53.5mm之降雨量，導致中正東路一段840巷涵洞有積水現象，本降雨事件後2小時內，現場積水現象已抽水排除。4、112年8月16日豪大雨，因路側空地及排水溝溢出挾帶雜物造成排水格柵堵塞，造成水淹1米以上，本降雨事件後2小時內，現場積水現象已抽水排除。",
+   "countermeasure": "大園區公所：1.於840巷路口兩端設置監測系統，降雨時管制人車進入，以及封路預警。2.於110年11月29日辦理840巷涵洞排水改善工程動工。3.由水工科設計，大園公所施工，將840涵洞的水，引導到三塊厝支線下游逕行排放，箱涵採明挖方式施作，橫越中正東路，延伸至三塊厝支線。(111.5.24公所施作完成)4.由水工科於路側施作圍籬阻擋落葉等雜物，並本所施作導水溝避免溝渠雜物溢出造成堵塞。(112年11月完成)",
+   "lon": 121.228542,
+   "lat": 25.03934,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "北港里西濱路三段905巷23號",
+   "cause": "地勢低窪，周圍地勢低窪，側溝回流導致積淹水。",
+   "countermeasure": "現場已進行排水路施作，初步改善完成",
+   "lon": 121.157976,
+   "lat": 25.075553,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "五青路382巷133號",
+   "cause": "瞬間降雨過大，道路側溝負荷不了，建議先行清疏道路側溝，再考慮加大側溝通水斷面。",
+   "countermeasure": "現場進行溝渠清淤作業，改善完成",
+   "lon": 121.236983,
+   "lat": 25.019725,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "內海里水燈窟",
+   "cause": "發生強降雨事件，水位已達警戒線，通知巡防人員及機關單位，進行封鎖作業，降低危害風險",
+   "countermeasure": "已協助水務局進行交維計畫，改善完成",
+   "lon": 121.186411,
+   "lat": 25.083964,
+   "locate_method": "village"
+  },
+  {
+   "district": "大園區",
+   "location": "西濱路二段2巷126弄145-2號",
+   "cause": "周圍地勢低窪，並無排水路供洩水",
+   "countermeasure": "雨勢趨緩後，積水及時消退，改善完成",
+   "lon": 121.189326,
+   "lat": 25.090431,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "中正東路一段727號",
+   "cause": "道路側溝有異物阻塞，無法將水順利排出，建議先行清疏道路側溝，另確定現場排水流向，以及聯外排水銜接點是否有回水情形。",
+   "countermeasure": "1.降雨前辦理清溝作業2.溝渠往尺寸加大方面研議辦理",
+   "lon": 121.230576,
+   "lat": 25.038201,
+   "locate_method": "address"
+  },
+  {
+   "district": "大園區",
+   "location": "大觀路910號居善醫院旁",
+   "cause": "居善醫院旁有台15線道路側溝，強降雨時尚能發會正常排水功能；積水成因為桃園管理處排水路通水斷面不足導致大觀路916巷內積淹水，積水於地勢低漥地區，建議重新檢討水利溝洩水高程。",
+   "countermeasure": "改善完成",
+   "lon": 121.165643,
+   "lat": 25.058697,
+   "locate_method": "address"
+  },
+  {
+   "district": "大園區",
+   "location": "環區北路與園一街口附近",
+   "cause": "客運園區雨水下水道系統，因瞬間強降雨導致人孔冒水，造成路面積水，現場已進行封路作業，退水後即恢復正常排水功能。",
+   "countermeasure": "移請權責單位辦理改善",
+   "lon": 121.179258,
+   "lat": 25.058753,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "埔心街52-19號旁",
+   "cause": "瞬間降雨過大，道路側溝通水宣洩不及，建議先行清疏道路側溝。",
+   "countermeasure": "改善完成",
+   "lon": 121.225442,
+   "lat": 25.053139,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "民生路電鍍區路口",
+   "cause": "淹水範圍5m*15m，深度0.05m，原因初判為瞬時雨量過大導致側溝排水不及",
+   "countermeasure": "改善完成",
+   "lon": 121.18937,
+   "lat": 25.077959,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "溪海里溪州路163巷口~232巷口",
+   "cause": "淹水範圍30m*25m，深度0.05m。原因初判路面較低，旁邊農田水溝溢流出水面",
+   "countermeasure": "改善完成",
+   "lon": 121.183668,
+   "lat": 25.051269,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "大竹南路橫山站旁路口淹水",
+   "cause": "發生強降雨事件，水位已達警戒線，通知巡防人員及機關單位，進行封路作業，降低危害風險。",
+   "countermeasure": "改善完成",
+   "lon": 121.230678,
+   "lat": 25.040109,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "中興街與新生路72巷25號路口轉角處",
+   "cause": "道路側溝有異物阻塞，影響其正常排水功能，建議清疏道路側溝。",
+   "countermeasure": "改善完成",
+   "lon": 121.198531,
+   "lat": 25.064395,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "中正東路一段590號",
+   "cause": "瞬間降雨過大，道路側溝產生溢淹，建議先行清疏道路側溝。",
+   "countermeasure": "改善完成",
+   "lon": 121.226052,
+   "lat": 25.040336,
+   "locate_method": "address"
+  },
+  {
+   "district": "大園區",
+   "location": "中正東路一段(埔心池旁)",
+   "cause": "瞬間降雨過大，道路側溝無法負荷，建議先行清疏道路側溝。",
+   "countermeasure": "改善完成",
+   "lon": 121.228542,
+   "lat": 25.03934,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "坑菓路218巷",
+   "cause": "瞬間降雨大，且水利溝負荷不了，建議先行清疏道路側溝，再考慮加大側溝通水斷面。",
+   "countermeasure": "改善完成",
+   "lon": 121.261372,
+   "lat": 25.08148,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "潮音二路277巷牛頭橋",
+   "cause": "發生強降雨事件，水位已達警戒線，通知巡防人員及機關單位，進行封橋作業，降低危害風險。",
+   "countermeasure": "改善完成",
+   "lon": 121.168743,
+   "lat": 25.074718,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "國際路一段135號、105巷",
+   "cause": "瞬間降雨過大，道路側溝負荷不了，建議先行清疏道路側溝，再考慮加大側溝通水斷面。",
+   "countermeasure": "改善完成",
+   "lon": 121.18845,
+   "lat": 25.067732,
+   "locate_method": "address"
+  },
+  {
+   "district": "大園區",
+   "location": "民溪七路",
+   "cause": "道路洩水孔不足導致積淹水，已請廠商協助改善。",
+   "countermeasure": "改善完成",
+   "lon": 121.199815,
+   "lat": 25.026496,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "溪海里李仔溪崁橋",
+   "cause": "雙溪口溪水位已達警戒線，通知業務單位進行封橋作業，降低危害風險。出水口水位上升，導致排水路產生回水現象，造成路面積水。",
+   "countermeasure": "改善完成",
+   "lon": 121.189353,
+   "lat": 25.040929,
+   "locate_method": "village"
+  },
+  {
+   "district": "大園區",
+   "location": "桃園市大園區忠孝一街81號",
+   "cause": "中華路91巷道路下方為桃園農田桃園管理處第5支線灌排水路，中華路91巷為加蓋而成的道路，且第5支線橫越中華路通水斷面不足，須檢討第5支線通水斷面，及忠孝一街周邊排水系統。",
+   "countermeasure": "現況排水側溝尚無淤積，改善完成",
+   "lon": 121.199307,
+   "lat": 25.066783,
+   "locate_method": "address"
+  },
+  {
+   "district": "大園區",
+   "location": "和平西路一段680巷",
+   "cause": "和平西路一段680巷積水經勘查係676和680號前被水泥覆蓋堵塞，導致680巷內側溝無法排至和平西路一段，已請養工處卓處。",
+   "countermeasure": "改善完成",
+   "lon": 121.188553,
+   "lat": 25.050157,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "和平西路二段2號",
+   "cause": "道路側溝有異物阻塞，影響其正常排水功能，建議清疏道路側溝。",
+   "countermeasure": "改善完成",
+   "lon": 121.182494,
+   "lat": 25.039073,
+   "locate_method": "address"
+  },
+  {
+   "district": "大園區",
+   "location": "和平西路二段328號",
+   "cause": "和平西路二段328號旁道路側溝阻塞，影響正常排水功能，建議清疏道路側溝。",
+   "countermeasure": "改善完成",
+   "lon": 121.177274,
+   "lat": 25.033172,
+   "locate_method": "address"
+  },
+  {
+   "district": "大園區",
+   "location": "和平二街130號",
+   "cause": "瞬間強降雨已超過該排水系統容許能力，造成局部路面積水，建議檢討該段排水溝通水斷面。",
+   "countermeasure": "改善完成",
+   "lon": 121.198498,
+   "lat": 25.062655,
+   "locate_method": "address"
+  },
+  {
+   "district": "大園區",
+   "location": "平南路77巷",
+   "cause": "瞬間強降雨，超過道路側溝容許排水能力，建議檢討該段排水溝通水斷面。",
+   "countermeasure": "改善完成",
+   "lon": 121.179032,
+   "lat": 25.040396,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "內海里古亭路軍史公園",
+   "cause": "瞬間降雨過大，建議加大道路側溝。",
+   "countermeasure": "改善完成",
+   "lon": 121.197601,
+   "lat": 25.093969,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "華興路二段轉彎處",
+   "cause": "瞬間降雨過大，建議辦理道路側溝清淤作業。",
+   "countermeasure": "改善完成",
+   "lon": 121.201525,
+   "lat": 25.039004,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "光明街14號",
+   "cause": "瞬間降雨過大，發生積淹水處為本路段地勢最低點，建議先辦理側溝清淤。",
+   "countermeasure": "改善完成",
+   "lon": 121.249956,
+   "lat": 25.108983,
+   "locate_method": "address"
+  },
+  {
+   "district": "大園區",
+   "location": "中山南路旁巷子(近中山南路)",
+   "cause": "積淹水發生位置為私人土地範圍，地主未同意施作排水溝辦理改善，建議先取得土地同意書後，再行辦理排水側溝施作。",
+   "countermeasure": "改善完成",
+   "lon": 121.199822,
+   "lat": 25.059891,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "中山南路旁巷子(近大觀路)",
+   "cause": "瞬間降雨過大，已超過水利溝渠容許排水標準，水溢流至路面，建議先辦理側溝清淤。",
+   "countermeasure": "改善完成",
+   "lon": 121.199822,
+   "lat": 25.059891,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "華興路與和平西路口",
+   "cause": "積水原因為華興路下游水閘門未開起，當發生強降雨後萊爾富對面逕流水流入水溝後，無法流過水閘門連到下游水路，導致水流回堵淹水，建議通報維管單位派員開啟水閘門，以利排水。",
+   "countermeasure": "經通報後，水閘門已派員開啟後。積水現象於10分後退水散去，改善完成",
+   "lon": 121.198317,
+   "lat": 25.050556,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "中華路68巷，119號，138號",
+   "cause": "已無淤積，建議改列觀察。",
+   "countermeasure": "現況排水路尚無淤積，改善完成",
+   "lon": 121.200545,
+   "lat": 25.068203,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "橫湳路271號(連勝停車場)",
+   "cause": "在橫湳路側施作截水溝，並於護欄下方洗孔將路面逕流水導入下方排水溝。",
+   "countermeasure": "橫湳路路側新作排水側溝尚有阻塞，建議辦理清淤，達正常排水功能",
+   "lon": 121.209087,
+   "lat": 25.057007,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "桃園市大園區內海里",
+   "cause": "1.該路口處(大園工業區內)有農田水利署桃園管理處退水路，逢雨必溢出，又該路口高程略低於周邊道路容易積水。2.桃園管理處排水路改善工程，改善道路高程及路邊側溝排水。",
+   "countermeasure": "改善完成",
+   "lon": 121.186411,
+   "lat": 25.083964,
+   "locate_method": "village"
+  },
+  {
+   "district": "大園區",
+   "location": "桃園市大園區沙崙里25k附近",
+   "cause": "現況台61側溝呈現約30～50cm淤積。公路局業已於105.6.30派工完成清淤。",
+   "countermeasure": "現況排水路無淤積，改善完成",
+   "lon": 121.223724,
+   "lat": 25.102663,
+   "locate_method": "village"
+  },
+  {
+   "district": "大園區",
+   "location": "桃園市大園區南港里9鄰大觀路566號",
+   "cause": "瞬間降雨過大，建議加大道路側溝。",
+   "countermeasure": "現況為新作排水水路，溝渠無淤積現象，改善完成",
+   "lon": 121.17688,
+   "lat": 25.062814,
+   "locate_method": "address"
+  },
+  {
+   "district": "大園區",
+   "location": "桃園市大園區國際路二段與竹圍街口",
+   "cause": "瞬間降雨過大，道路側溝負荷不了，建議加大側溝。",
+   "countermeasure": "改善完成",
+   "lon": 121.217447,
+   "lat": 25.082349,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "桃園市大園區北港里13鄰潮音二路50號",
+   "cause": "道路側溝通水斷面不足，又地屬地漥建議側溝改善。",
+   "countermeasure": "潮音二路55號旁兩側排水路尚無淤積現象，改善完成。",
+   "lon": 121.171784,
+   "lat": 25.078887,
+   "locate_method": "address"
+  },
+  {
+   "district": "大園區",
+   "location": "桃園市大園區三塊石1-8號",
+   "cause": "1.里長表示該處淹水因桃園桃園管理處2支線部分水路位於三石里三塊石16-1號(空軍基地)內，基地內農田水路束縮，無法及時宣洩排水以致淹水，淹水高度約100公分。2.本案須邀集桃園管理處及民航局商討空軍基地內灌溉水路拓寬事宜。",
+   "countermeasure": "現況排水路無淤積，改善完成",
+   "lon": null,
+   "lat": null,
+   "locate_method": "none"
+  },
+  {
+   "district": "大園區",
+   "location": "大園區溪海里11鄰30號",
+   "cause": "現況屬地漥區域，現有灌溉溝為土溝，取得私有土地土地同意書後，由桃園管理處錄案改善。",
+   "countermeasure": "現況排水路無淤積，改善完成",
+   "lon": 121.189353,
+   "lat": 25.040929,
+   "locate_method": "village"
+  },
+  {
+   "district": "大園區",
+   "location": "桃園市大園區國際路三段581號",
+   "cause": "瞬間降雨過大，建議加大道路側溝。",
+   "countermeasure": "現況排水側溝尚無淤積，改善完成。",
+   "lon": 121.241871,
+   "lat": 25.107936,
+   "locate_method": "address"
+  },
+  {
+   "district": "大園區",
+   "location": "桃園市大園區大園里13鄰文化街52號",
+   "cause": "1.據大園里長表示，中正三街消防隊後方有一水利溝經過大園里，位於中興街及中正北路道路下方流入老街溪，周邊街道側溝出口多為該水利溝，如欲解決大園里淹水，則須先整治該水利溝。2.建議先行辦理縱走調查水利溝現況及各道路側溝出口是否為該水利溝。",
+   "countermeasure": "現況排水路無淤積，改善完成。",
+   "lon": 121.197672,
+   "lat": 25.064755,
+   "locate_method": "address"
+  },
+  {
+   "district": "大園區",
+   "location": "桃園市大園區三民路二段198號",
+   "cause": "瞬間降雨過大，建議加大道路側溝。",
+   "countermeasure": "三民路二段198號前排水溝無明顯淤積現象，改善完成。",
+   "lon": 121.255145,
+   "lat": 25.084909,
+   "locate_method": "address"
+  },
+  {
+   "district": "大園區",
+   "location": "桃園市大園區中華路298號",
+   "cause": "1.請公所督導第四台業者辦理遷移(106.09公所已完成)2.大園國中校門口處道路側溝內流水緩慢疑坡度不足，又道路側溝為收納道路排水，該處高程與周邊路面相對低，大量雨水淹沒校門口處道路側溝無法及時排水，以致校內連外排水無法流入側溝導致校內淹水，本案建議檢討側溝坡度及加大側溝，加速側溝排水流速及流量。",
+   "countermeasure": "現況排水路無淤積，改善完成",
+   "lon": 121.205716,
+   "lat": 25.071179,
+   "locate_method": "address"
+  },
+  {
+   "district": "大園區",
+   "location": "桃園市大園區竹圍街45-12號",
+   "cause": "1.淹水成因係為45-12號屋後溝均遭民眾擅自加蓋所致排水不良，請大園區公所依規定違規查報。2.請大園區中隊協助清淤，以利排水。",
+   "countermeasure": "竹圍街45-12號前排水路尚無淤積現象，改善完成",
+   "lon": 121.242859,
+   "lat": 25.104416,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "仁德路與和平西路口(仁德路61號至73號)(里長通報)",
+   "cause": "轉角處檳榔攤因設有斜坡道，使路面逕流水無法流入既有水溝;路口處設有連通管匯集該路三處既有側溝水流，初判雨水下水道連通管通水斷面過小或堵塞，導致水流回堵淹水，建議先派員清淤。",
+   "countermeasure": "現況排水側溝尚無淤積，改善完成",
+   "lon": 121.198004,
+   "lat": 25.057189,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "五權中正東路三段農會前淹水",
+   "cause": "經里長說明除雨量過大外，另中正東路三段路側溝與中青路口路側溝交會處地下排水路似有排水淤塞情形，請養工處及環保局排除淤塞(106.10環保局已完成)",
+   "countermeasure": "現況排水路無淤積，改善完成",
+   "lon": 121.22798,
+   "lat": 25.009608,
+   "locate_method": "street"
+  },
+  {
+   "district": "大園區",
+   "location": "漁港路236號",
+   "cause": "1.係因漁港路236號道路側溝管涵銜接箱涵斷面不足所致。2.請本府工務局養護工程處儘速完成改善。",
+   "countermeasure": "改善完成",
+   "lon": 121.243252,
+   "lat": 25.112047,
+   "locate_method": "address"
+  },
+  {
+   "district": "大園區",
+   "location": "新興路48號(積水10公分)",
+   "cause": "1.請公所改善新興路側溝。(106.09公所已完成)2.請養工處針對大觀路新興路側溝進行清淤保持水路暢通。(106.11養工處已完成)3.請桃園管理處將大觀路上農水路管障排除。",
+   "countermeasure": "新興路48號前道路側溝尚無淤積",
+   "lon": 121.194415,
+   "lat": 25.063745,
+   "locate_method": "address"
+  },
+  {
+   "district": "大園區",
+   "location": "橫峰里2鄰民安路341號",
+   "cause": "辦理民安路雨水下水道",
+   "countermeasure": "民安路H幹線支線雨水下水道施工完成。",
+   "lon": 121.201973,
+   "lat": 25.067398,
+   "locate_method": "address"
+  },
+  {
+   "district": "大園區",
+   "location": "竹圍國中",
+   "cause": "1.校方人員，校內排水系統排至毗鄰學校旁海方厝排水，是日因河水高漲致使校內排水無法排放。2.竹圍國中今(106)年度將辦理校內排水系統改善，惟校內連外排水口處，因涉道路(約4米）權管機關（大園區公所）陰井須一併改善，以利排水。",
+   "countermeasure": "改善完成",
+   "lon": 121.238647,
+   "lat": 25.109701,
+   "locate_method": "facility"
+  },
+  {
+   "district": "大園區",
+   "location": "溪海里和平四路一段",
+   "cause": "1.本案經查流水設置為大園區溪海里和平西路二段與平成路277巷口處。2.桃園管理處人員表示，當日淹水成因係為所屬灌溉溝渠(8-12水路)無法負荷強降雨所致，又因其旁之環保公司疑似偷排放廢水以致增加排水量。3.請桃園管理處就所管8-12水路，評估後續水路加高可許性。",
+   "countermeasure": "經現勘，平成路277巷附近有新作排水設施，該排水路無淤積現象，改善完成",
+   "lon": 121.189353,
+   "lat": 25.040929,
+   "locate_method": "village"
+  },
+  {
+   "district": "大園區",
+   "location": "中正東路162號(麥當勞前)淹水",
+   "cause": "1.請養工處重新檢討中正東路152號(遠傳門市)至232號(星巴克)及中正路三街過路段道路側溝(雨水科已提供水理計算)。2.請環境清潔稽查大隊派員清除中正東路及中正三街上道路側溝油污(106.07環保局已完成)。3.辦理「桃園市大園區中正東路F幹線雨水下水道工程」。",
+   "countermeasure": "中正東路162號新作排水溝尚無淤積現象",
+   "lon": 121.224127,
+   "lat": 25.050811,
+   "locate_method": "address"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區文化路130巷8弄11號",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.251709,
+   "lat": 24.977745,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區榮民南路231巷(亞運保齡球館)",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.25672,
+   "lat": 24.949104,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區環北路536號",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.228279,
+   "lat": 24.965131,
+   "locate_method": "address"
+  },
+  {
+   "district": "中壢區",
+   "location": "環北路546號(全國電子)",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.228469,
+   "lat": 24.964828,
+   "locate_method": "address"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區長春路與自強一路口",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.245544,
+   "lat": 24.976674,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區自強三路(亞智科技)",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.242961,
+   "lat": 24.968567,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區中華路普忠路",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.239508,
+   "lat": 24.964224,
+   "locate_method": "intersection"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區大仁街實踐路80巷",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.24185,
+   "lat": 24.954741,
+   "locate_method": "intersection"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區幸福街169號",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.23627,
+   "lat": 24.952025,
+   "locate_method": "address"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區榮民南路、榮民南路27巷口",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.25672,
+   "lat": 24.949104,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區晉元路337巷75弄5號",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.264713,
+   "lat": 24.952552,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區仁美9390號(亞運保齡球館)(併中壢區榮民南路231巷)",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.25672,
+   "lat": 24.949104,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區游泳路龍岡路三段口",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.23529,
+   "lat": 24.930456,
+   "locate_method": "intersection"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區龍岡路三段1號至7號",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.227714,
+   "lat": 24.947387,
+   "locate_method": "address"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區崁頂路1507巷口",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.265523,
+   "lat": 24.953002,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區高鐵北路一段與青心路口",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.214944,
+   "lat": 25.013609,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區高鐵南北路與青埔路交叉口",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.216698,
+   "lat": 25.007843,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區龍慈路與後興路口",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.247251,
+   "lat": 24.943247,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區新明路6號",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.214577,
+   "lat": 24.956796,
+   "locate_method": "address"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區內厝路高鐵橋下涵洞[桃園市中壢區內厝里]",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.189797,
+   "lat": 24.990369,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區民權路二段及環北路口",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.215853,
+   "lat": 24.965187,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區新中北路469巷與普忠路口處",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.261842,
+   "lat": 24.954746,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區實踐路及中北路口",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.238562,
+   "lat": 24.957157,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區中和路101~95號之間",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.223939,
+   "lat": 24.953611,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區榮民路跟興安二街[桃園市中壢區中正里24鄰榮民路285巷11弄9號]",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.260781,
+   "lat": 24.963779,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "萬大路88巷26弄20號",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.22968,
+   "lat": 24.990964,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區民溪三路6號橋邊",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.199703,
+   "lat": 25.016108,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區內厝5路129巷35弄",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": null,
+   "lat": null,
+   "locate_method": "none"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區中正路二段433巷(工廠內)",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.193506,
+   "lat": 24.977663,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區福祥路458號",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.168745,
+   "lat": 24.992461,
+   "locate_method": "address"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區松勇一街及松勇三街",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.163574,
+   "lat": 24.961916,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區環北路中福路交叉口[桃園市中壢區忠福里2鄰中福路98號]",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.229001,
+   "lat": 24.964821,
+   "locate_method": "address"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區中正路1062巷",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.207233,
+   "lat": 24.963628,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區五光二街",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.210627,
+   "lat": 24.959215,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區環中東路120號",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.258342,
+   "lat": 24.965038,
+   "locate_method": "address"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區普光二街102巷",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.246118,
+   "lat": 24.949458,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區三民路一段與五興路",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.197056,
+   "lat": 24.960171,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區利仁新村[桃園市中壢區華愛里17鄰榮民南路27巷2弄9號]",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.25672,
+   "lat": 24.949104,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區崁頂路1421巷內（仁德公園旁）",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.265523,
+   "lat": 24.953002,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區中山東路二段366巷18號",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.242024,
+   "lat": 24.950984,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區龍岡路二段383、347、321巷",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.229413,
+   "lat": 24.945529,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區龍仁路36巷",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.234409,
+   "lat": 24.937319,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區龍岡路3段37巷",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.232426,
+   "lat": 24.935751,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區龍岡路三段243巷54弄",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.232426,
+   "lat": 24.935751,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區龍江路99號",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.257828,
+   "lat": 24.931569,
+   "locate_method": "address"
+  },
+  {
+   "district": "中壢區",
+   "location": "中華路二段430號(簡易法庭)",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.233696,
+   "lat": 24.96383,
+   "locate_method": "address"
+  },
+  {
+   "district": "中壢區",
+   "location": "永福里南園二路101巷6弄",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.228028,
+   "lat": 24.972184,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中園路187巷1弄",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.236164,
+   "lat": 24.967596,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "內壢里中華路一段60巷37弄16-1號門口",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.257443,
+   "lat": 24.972531,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "普忠地下道",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": null,
+   "lat": null,
+   "locate_method": "none"
+  },
+  {
+   "district": "中壢區",
+   "location": "桃園市中壢區大仁路9號(大仁三街大仁四街大仁五街)",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.217225,
+   "lat": 25.018964,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "新光福德宮老街溪旁(義民路二段)",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.217903,
+   "lat": 24.959307,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區中新地下道",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": null,
+   "lat": null,
+   "locate_method": "none"
+  },
+  {
+   "district": "中壢區",
+   "location": "龍昌里文化新村、龍昌路226巷",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.248769,
+   "lat": 24.937166,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "新中北路二段170巷周邊",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.262874,
+   "lat": 24.954639,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區聖溪二路與民溪三路口(桃園水利會權責)",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.196546,
+   "lat": 25.020904,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區萬能科大停車場",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": null,
+   "lat": null,
+   "locate_method": "none"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區中園路二段89巷14號",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.236212,
+   "lat": 24.966576,
+   "locate_method": "address-lane"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區新生路二段378號(中壢一營業所黑貓宅急便)",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.223005,
+   "lat": 24.98484,
+   "locate_method": "address"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區內厝里內厝五路129巷35弄21號民宅淹水(公所權責)",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.190144,
+   "lat": 24.972842,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中正路4段37巷(公所權責)",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.176412,
+   "lat": 24.990507,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區環北路546號",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.228469,
+   "lat": 24.964828,
+   "locate_method": "address"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區內壢國中",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.2489252,
+   "lat": 24.9710588,
+   "locate_method": "facility"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區後興路二段(健行大學宿舍)",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.237831,
+   "lat": 24.9419,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "龍興路（龍慈路至後興路）",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.246792,
+   "lat": 24.943499,
+   "locate_method": "intersection"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區龍岡路三段（游泳路口與龍岡路三段460巷路口)",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.23529,
+   "lat": 24.930456,
+   "locate_method": "intersection"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區普忠路地下道",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.251324,
+   "lat": 24.955027,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區中正路1307巷",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.207233,
+   "lat": 24.963628,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區龍和一街235號",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.245313,
+   "lat": 24.939999,
+   "locate_method": "address"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區龍江路73巷75號",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.258128,
+   "lat": 24.931944,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區中山東路三段107號",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.248488,
+   "lat": 24.944506,
+   "locate_method": "address"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區龍昌里龍川三街31巷",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.247647,
+   "lat": 24.935575,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "興仁里環北路海華之星",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.226523,
+   "lat": 24.965461,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "龍江路73巷(計畫道路)",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.258128,
+   "lat": 24.931944,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區仁福里榮民南路27巷口至新中北路",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.25672,
+   "lat": 24.949104,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區龍岡路一段112巷11號(一般住家)",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.232512,
+   "lat": 24.936857,
+   "locate_method": "address-lane"
+  },
+  {
+   "district": "中壢區",
+   "location": "中壢區元化路地下道機車道",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.228375,
+   "lat": 24.959395,
+   "locate_method": "street"
+  },
+  {
+   "district": "中壢區",
+   "location": "中山東路三段429巷",
+   "cause": "地勢低窪(易淹水地區)。",
+   "countermeasure": "建置路面淹水感測器",
+   "lon": 121.253202,
+   "lat": 24.940693,
+   "locate_method": "street"
+  },
+  {
+   "district": "平鎮區",
+   "location": "龍南路與仁和路二段路口",
+   "cause": "強度不足",
+   "countermeasure": "新建工程處已完成改善",
+   "lon": 121.254492,
+   "lat": 24.917319,
+   "locate_method": "street"
+  },
+  {
+   "district": "平鎮區",
+   "location": "金陵路4段2~90號(113甲)淹水",
+   "cause": "強度不足",
+   "countermeasure": "本公所已完成排水改善",
+   "lon": 121.232371,
+   "lat": 24.903229,
+   "locate_method": "address"
+  },
+  {
+   "district": "平鎮區",
+   "location": "圳南路50巷",
+   "cause": "強度不足",
+   "countermeasure": "經討論後不列入改善，定期維護清淤確保排水順暢",
+   "lon": 121.244075,
+   "lat": 24.923389,
+   "locate_method": "street"
+  },
+  {
+   "district": "平鎮區",
+   "location": "中豐路(南平路至南華街)石門農田水利會水路",
+   "cause": "強度不足",
+   "countermeasure": "水務局已完成改善",
+   "lon": 121.217146,
+   "lat": 24.947142,
+   "locate_method": "street"
+  },
+  {
+   "district": "平鎮區",
+   "location": "振興西路地下道",
+   "cause": "強度不足",
+   "countermeasure": "本公所已設置抽水站",
+   "lon": 121.214448,
+   "lat": 24.946146,
+   "locate_method": "street"
+  },
+  {
+   "district": "平鎮區",
+   "location": "桃園市平鎮區新光路三段240號",
+   "cause": "強度不足",
+   "countermeasure": "水務局已完工",
+   "lon": 121.205601,
+   "lat": 24.924785,
+   "locate_method": "street"
+  },
+  {
+   "district": "平鎮區",
+   "location": "環南路春虹麗晶社區、長江加油站",
+   "cause": "強度不足",
+   "countermeasure": "1.養工處增設洩水孔2.中壢工務段維護清淤5個集水井",
+   "lon": 121.206918,
+   "lat": 24.953666,
+   "locate_method": "street"
+  },
+  {
+   "district": "平鎮區",
+   "location": "平鎮區龍南路附近(平東路)",
+   "cause": "強度不足",
+   "countermeasure": "水務局已完成改善",
+   "lon": 121.249429,
+   "lat": 24.916898,
+   "locate_method": "intersection"
+  },
+  {
+   "district": "平鎮區",
+   "location": "環南路三段至環南地下道",
+   "cause": "強度不足",
+   "countermeasure": "公所已有抽水站及即時監控設備",
+   "lon": 121.221195,
+   "lat": 24.940461,
+   "locate_method": "street"
+  },
+  {
+   "district": "平鎮區",
+   "location": "平鎮區東豐路133巷",
+   "cause": "強度不足",
+   "countermeasure": "水務局已完成改善",
+   "lon": 121.214618,
+   "lat": 24.901079,
+   "locate_method": "street"
+  },
+  {
+   "district": "平鎮區",
+   "location": "快速路三段與高幼路(涵洞)",
+   "cause": "強度不足",
+   "countermeasure": "公所施做暗溝及過路涵管已完成改善",
+   "lon": 121.200776,
+   "lat": 24.930291,
+   "locate_method": "street"
+  },
+  {
+   "district": "平鎮區",
+   "location": "中豐路166號",
+   "cause": "強度不足",
+   "countermeasure": "公所埋設涵管已完成改善",
+   "lon": 121.216454,
+   "lat": 24.943164,
+   "locate_method": "address"
+  },
+  {
+   "district": "楊梅區",
+   "location": "高獅路813巷至高青路32巷",
+   "cause": "2.強度不足(排水斷面不足)",
+   "countermeasure": "目前已改善下游排水，且將前段連接中段排水溝之多處搭接處。將角度不佳之情形改善，目前退水較慢。",
+   "lon": 121.163426,
+   "lat": 24.92458,
+   "locate_method": "street"
+  },
+  {
+   "district": "楊梅區",
+   "location": "台一線",
+   "cause": "2.強度不足(排水斷面不足)4.其他",
+   "countermeasure": "目前逐步分段完成台一線人行道側溝打除重作，並積極針對較易積水之商家前方，拆除遮蔽物。",
+   "lon": null,
+   "lat": null,
+   "locate_method": "none"
+  },
+  {
+   "district": "楊梅區",
+   "location": "三元街",
+   "cause": "2.強度不足(排水斷面不足)4.其他",
+   "countermeasure": "規畫施作側溝連接雨水下水道之連通管",
+   "lon": 121.168928,
+   "lat": 24.910501,
+   "locate_method": "street"
+  },
+  {
+   "district": "觀音區",
+   "location": "台61線北上38K+600橋下",
+   "cause": "建物門口水溝斷面不足",
+   "countermeasure": "設置過路箱涵",
+   "lon": null,
+   "lat": null,
+   "locate_method": "none"
+  },
+  {
+   "district": "觀音區",
+   "location": "台61線北上39K+000橋下(忠孝路口)",
+   "cause": "地勢低窪",
+   "countermeasure": "檢討區域排水",
+   "lon": 121.139952,
+   "lat": 25.051301,
+   "locate_method": "street"
+  },
+  {
+   "district": "觀音區",
+   "location": "大觀路一段579號(保障宮)",
+   "cause": "強降雨致排水不及",
+   "countermeasure": "檢討區域排水",
+   "lon": 121.144383,
+   "lat": 25.048389,
+   "locate_method": "address"
+  },
+  {
+   "district": "觀音區",
+   "location": "廣玉路27號",
+   "cause": "民房地勢低窪",
+   "countermeasure": "民房已改建",
+   "lon": 121.101461,
+   "lat": 25.032548,
+   "locate_method": "address"
+  },
+  {
+   "district": "觀音區",
+   "location": "中觀路一段116號",
+   "cause": "強降雨致排水不及",
+   "countermeasure": "檢討區域排水",
+   "lon": 121.151145,
+   "lat": 24.966595,
+   "locate_method": "address"
+  },
+  {
+   "district": "觀音區",
+   "location": "工業五路與玉林路二段路口",
+   "cause": "強降雨致排水不及",
+   "countermeasure": "檢討區域排水",
+   "lon": 121.116765,
+   "lat": 25.055349,
+   "locate_method": "street"
+  }
+ ],
+ "pumps": [
+  {
+   "area_text": "桃園市",
+   "size": "6英吋2台",
+   "location": "龜山區文明路及文化一段口(A8)",
+   "district": "龜山區",
+   "lon": 121.379937,
+   "lat": 25.054497,
+   "locate_method": "street"
+  },
+  {
+   "area_text": "桃園市",
+   "size": "12英吋1台",
+   "location": "龜山區公滯1滯洪池",
+   "district": "龜山區",
+   "lon": null,
+   "lat": null,
+   "locate_method": "none"
+  },
+  {
+   "area_text": "桃園市",
+   "size": "6英吋3台",
+   "location": "桃園區興邦路大智路路口",
+   "district": "桃園區",
+   "lon": 121.327378,
+   "lat": 24.978747,
+   "locate_method": "intersection"
+  },
+  {
+   "area_text": "桃園市",
+   "size": "12英吋1台",
+   "location": "桃園區桃鶯路與興隆街口",
+   "district": "桃園區",
+   "lon": 121.321849,
+   "lat": 24.977598,
+   "locate_method": "street"
+  },
+  {
+   "area_text": "桃園市",
+   "size": "6英吋1台",
+   "location": "中壢區吉林三路及松江南路路口",
+   "district": "中壢區",
+   "lon": 121.248186,
+   "lat": 24.98435,
+   "locate_method": "street"
+  },
+  {
+   "area_text": "桃園市",
+   "size": "6英吋1台",
+   "location": "中壢區自強三路及自強七路路口",
+   "district": "中壢區",
+   "lon": 121.242961,
+   "lat": 24.968567,
+   "locate_method": "street"
+  },
+  {
+   "area_text": "桃園市",
+   "size": "6英吋1台",
+   "location": "八德區茄苳路91巷",
+   "district": "八德區",
+   "lon": 121.281257,
+   "lat": 24.983304,
+   "locate_method": "street"
+  },
+  {
+   "area_text": "桃園市",
+   "size": "6英吋2台",
+   "location": "八德區興邦路43巷口",
+   "district": "八德區",
+   "lon": null,
+   "lat": null,
+   "locate_method": "none"
+  },
+  {
+   "area_text": "桃園市",
+   "size": "6英吋1台",
+   "location": "吉林三路與松江南路口",
+   "district": "",
+   "lon": 121.248186,
+   "lat": 24.98435,
+   "locate_method": "street"
+  },
+  {
+   "area_text": "桃園市",
+   "size": "6英吋1台",
+   "location": "崁頂路1507巷",
+   "district": "",
+   "lon": 121.265376,
+   "lat": 24.952456,
+   "locate_method": "street"
+  },
+  {
+   "area_text": "桃園市",
+   "size": "3英寸2台",
+   "location": "興仁路二段67巷43號",
+   "district": "",
+   "lon": 121.264795,
+   "lat": 24.963772,
+   "locate_method": "street"
+  },
+  {
+   "area_text": "平鎮區廣達里、廣興里、北勢里",
+   "size": "YL-01",
+   "location": "高雙里",
+   "district": "平鎮區",
+   "lon": 121.192051,
+   "lat": 24.944011,
+   "locate_method": "village"
+  },
+  {
+   "area_text": "平鎮區東勢里、金星里、平南里",
+   "size": "CH-01CH-02",
+   "location": "新安里",
+   "district": "平鎮區",
+   "lon": 121.251216,
+   "lat": 24.910654,
+   "locate_method": "village"
+  },
+  {
+   "area_text": "楊梅區",
+   "size": "3英吋3台",
+   "location": "由廠商保管，俟災情需要派員運送",
+   "district": "楊梅區",
+   "lon": null,
+   "lat": null,
+   "locate_method": "none"
+  }
+ ]
+}

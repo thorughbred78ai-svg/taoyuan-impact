@@ -41,7 +41,28 @@
    <button id="clear">清除重畫</button>
   </div>
   <div class="card">
+   <div class="label">水災保全計畫關鍵字查詢（115年4月版）</div>
+   <input type="search" id="cons-q" placeholder="輸入區/里/避難處所/熱點，如：大園、菓林里、竹圍國中"
+     style="width:100%;padding:8px;font-size:15px;box-sizing:border-box">
+   <div class="label" id="cons-info">保全地區、防汛熱點、近三年重大淹水地區、抽水機預佈；點選結果地圖定位</div>
+   <div id="cons-results" style="max-height:300px;overflow:auto"></div>
+   <div id="cons-detail" style="font-size:14px;line-height:1.6"></div>
+  </div>
+  <div class="card">
    <div class="label">圖層</div>
+   <label><input type="checkbox" id="layer-cons-villages"> 保全地區里界（依保全人數著色）</label>
+   <div id="cons-villages-controls" style="display:none;margin:4px 0 4px 18px;font-size:12px;line-height:1.7">
+     <span style="background:#fee8c8;padding:0 8px;border:1px solid #999"></span> ≤5人
+     <span style="background:#fdbb84;padding:0 8px;border:1px solid #999"></span> ≤20人
+     <span style="background:#fc8d59;padding:0 8px;border:1px solid #999"></span> ≤50人<br>
+     <span style="background:#e34a33;padding:0 8px;border:1px solid #999"></span> ≤100人
+     <span style="background:#b30000;padding:0 8px;border:1px solid #999"></span> &gt;100人
+     <div class="label">來源：桃園市水災危險潛勢地區保全計畫表2-1（115年4月）</div>
+   </div><br>
+   <label><input type="checkbox" id="layer-cons-hotspots"> 防汛熱點（高積淹水潛勢區）</label><br>
+   <label><input type="checkbox" id="layer-cons-flood"> 近三年重大淹水地區</label><br>
+   <label><input type="checkbox" id="layer-cons-pumps"> 移動式抽水機預佈地點</label>
+   <div class="label">保全計畫點位以門牌/路口/街道比對定位（popup 註明定位方式），無法定位者僅查詢呈現</div>
    <label><input type="checkbox" id="layer-villages"> 里界圖層（529 里）</label><br>
    <label><input type="checkbox" id="layer-shelters"> 避難所圖層（405 處）</label><br>
    <label><input type="checkbox" id="layer-resources"> 救災資源點位</label>
@@ -489,6 +510,100 @@ document.getElementById('layer-cwawarn').onchange=async e=>{
     info.textContent=gj.message||'';
   }catch(err){info.textContent='載入失敗：'+err;e.target.checked=false;controls.style.display='none';}
 };
+
+// 水災保全計畫圖層（表2-1里界著色/附錄3熱點/附錄2淹水地區/表3-1抽水機預佈，勾選才載入）
+const LOCATE_LABEL={shelter:'避難所座標',facility:'設施座標',address:'門牌比對','address-lane':'巷口門牌比對',
+  intersection:'路口近似',street:'街道中位點近似',village:'里界中心近似',none:'無法定位'};
+const consPeopleColor=n=>n<=5?'#fee8c8':n<=20?'#fdbb84':n<=50?'#fc8d59':n<=100?'#e34a33':'#b30000';
+const consLayers={};
+const CONS_LAYER_DEF={
+  villages:{style:f=>({color:'#7f2704',weight:1,fillColor:consPeopleColor(f.properties.people),fillOpacity:0.55}),
+    popup:p=>'<b>'+esc(p.district)+esc(p.village)+'（保全地區）</b><br>保全 '+fmt(p.households)+' 戶／'+fmt(p.people)+' 人'+
+      (p.records>1?'<br>保全紀錄 '+p.records+' 筆':'')+'<br>避難處所：'+esc(p.shelters)+'<br>保全地區：'+esc(p.areas)},
+  hotspots:{color:'#d35400',radius:7,
+    popup:p=>'<b>防汛熱點｜'+esc(p.district)+esc(p.location)+'</b><br>致災原因：'+esc(p.cause)+
+      '<br>預定對策：'+esc(p.countermeasure)+'<br>定位：'+(LOCATE_LABEL[p.locate_method]||esc(p.locate_method))},
+  flood:{color:'#6c3483',radius:7,
+    popup:p=>'<b>重大淹水地區｜'+esc(p.district)+esc(p.location)+'</b><br>致災原因：'+esc(p.cause||'—')+
+      '<br>解決對策：'+esc(p.countermeasure)+'<br>定位：'+(LOCATE_LABEL[p.locate_method]||esc(p.locate_method))},
+  pumps:{color:'#148f77',radius:8,
+    popup:p=>'<b>抽水機預佈｜'+esc(p.location)+'</b><br>保全地區：'+esc(p.area_text)+'<br>尺寸/數量：'+esc(p.size)+
+      '<br>定位：'+(LOCATE_LABEL[p.locate_method]||esc(p.locate_method))}};
+async function toggleConsLayer(name,checked){
+  if(!checked){if(consLayers[name])map.removeLayer(consLayers[name]);return;}
+  if(!consLayers[name]){
+    layerMsg.textContent='保全計畫圖層載入中…';
+    const gj=await fetch('/api/conservation/layers.geojson?layer='+name)
+      .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});
+    const def=CONS_LAYER_DEF[name];
+    consLayers[name]=L.geoJSON(gj,{
+      style:def.style,
+      pointToLayer:(f,latlng)=>L.circleMarker(latlng,{radius:def.radius||7,color:'#fff',weight:1,
+        fillColor:def.color,fillOpacity:0.9}),
+      onEachFeature:(f,l)=>l.bindPopup(def.popup(f.properties),{maxWidth:380})});
+    layerMsg.textContent='保全計畫圖層：'+(gj.features||[]).length+' 筆';
+  }
+  consLayers[name].addTo(map);
+  if(name==='villages')consLayers[name].bringToBack();
+}
+[['layer-cons-villages','villages'],['layer-cons-hotspots','hotspots'],
+ ['layer-cons-flood','flood'],['layer-cons-pumps','pumps']].forEach(([id,name])=>{
+  document.getElementById(id).onchange=async e=>{
+    if(name==='villages')
+      document.getElementById('cons-villages-controls').style.display=e.target.checked?'block':'none';
+    try{await toggleConsLayer(name,e.target.checked);}
+    catch(err){layerMsg.textContent='保全計畫圖層載入失敗：'+err;e.target.checked=false;}
+  };
+});
+
+// 保全計畫關鍵字快速查詢（即時搜尋，點選定位+詳情）
+const CONS_TYPE_LABEL={conservation:'保全地區',hotspot:'防汛熱點',flood:'重大淹水',pump:'抽水機預佈'};
+let consMarker=null, consTimer=null;
+function consDetail(r){
+  let h='<b>['+CONS_TYPE_LABEL[r.type]+'] '+esc(r.label)+'</b><br>';
+  if(r.type==='conservation')
+    h+='保全 '+fmt(r.households)+' 戶／'+fmt(r.people)+' 人<br>避難處所：'+esc(r.shelter)+
+       '<br>避難處所地址：'+esc(r.shelter_address);
+  else if(r.type==='hotspot')
+    h+='致災原因：'+esc(r.cause)+'<br>預定對策：'+esc(r.countermeasure);
+  else if(r.type==='flood')
+    h+='致災原因：'+esc(r.cause||'—')+'<br>解決對策：'+esc(r.countermeasure);
+  else if(r.type==='pump')
+    h+='保全地區：'+esc(r.area_text)+'<br>尺寸/數量：'+esc(r.size);
+  const lon=r.lon!=null?r.lon:r.village_lon, lat=r.lat!=null?r.lat:r.village_lat;
+  h+='<br>定位：'+(lon!=null?(LOCATE_LABEL[r.locate_method]||esc(r.locate_method)):'無法定位（僅查詢呈現）');
+  document.getElementById('cons-detail').innerHTML=h;
+  if(consMarker){map.removeLayer(consMarker);consMarker=null;}
+  if(lon!=null){
+    consMarker=L.marker([lat,lon]).addTo(map).bindPopup(h,{maxWidth:380}).openPopup();
+    map.setView([lat,lon],Math.max(map.getZoom(),15));
+  }
+}
+async function consSearch(){
+  const q=document.getElementById('cons-q').value.trim();
+  const info=document.getElementById('cons-info');
+  const box=document.getElementById('cons-results');
+  if(!q){box.innerHTML='';document.getElementById('cons-detail').innerHTML='';
+    info.textContent='保全地區、防汛熱點、近三年重大淹水地區、抽水機預佈；點選結果地圖定位';return;}
+  try{
+    const r=await fetch('/api/conservation/search?q='+encodeURIComponent(q)+'&limit=50')
+      .then(x=>{if(!x.ok)throw new Error('HTTP '+x.status);return x.json();});
+    info.textContent='「'+q+'」共 '+r.total+' 筆'+(r.total>r.results.length?'（顯示前 '+r.results.length+' 筆）':'');
+    box.innerHTML='';
+    r.results.forEach(item=>{
+      const b=document.createElement('button');
+      b.style.cssText='display:block;width:100%;text-align:left;margin:2px 0';
+      b.textContent='['+CONS_TYPE_LABEL[item.type]+'] '+item.label+
+        (item.type==='conservation'?'（'+item.households+'戶/'+item.people+'人）':'')+
+        (item.lon==null&&item.village_lon==null?'（無法定位）':'');
+      b.onclick=()=>consDetail(item);
+      box.appendChild(b);
+    });
+  }catch(err){info.textContent='查詢失敗：'+err;}
+}
+document.getElementById('cons-q').addEventListener('input',()=>{
+  clearTimeout(consTimer);consTimer=setTimeout(consSearch,250);
+});
 </script>
 </body>
 </html>
