@@ -158,6 +158,8 @@ struct App {
     warn_cache: Mutex<Option<(Instant, String)>>, // CWA 警特報快取 30 分鐘
     radar_cache: Mutex<Option<(Instant, Vec<u8>)>>, // 雷達回波校正圖快取 5 分鐘
     iow_cache: Mutex<HashMap<String, (Instant, String)>>, // IoW 圖層快取（kind -> body，10 分鐘）
+    rain_cache: Mutex<Option<(Instant, String)>>, // CWA 雨量站 GeoJSON 快取 10 分鐘
+    water_alerts_cache: Mutex<Option<(Instant, String)>>, // 水位警戒判讀快取 10 分鐘
 }
 
 // Douglas-Peucker 簡化（容差單位：度），供里界圖層控制檔案大小
@@ -379,7 +381,7 @@ fn load_app() -> App {
     eprintln!("loaded {} address points, {} villages, {} shelters, {} flood shelters, {} resources, conservation {}",
               points.len(), villages.len(), shelters, flood_shelters, resources.len(), cons_counts);
     let evac_maps_dir = format!("{data_dir}/evac-maps");
-    App { points, grid, villages, villages_geojson, shelters_geojson, shelters, flood_shelters_geojson, flood_shelters, resources, conservation, conservation_layers, evac_maps_dir, alerts_cache: Mutex::new(None), pop_cache: Mutex::new(None), warn_cache: Mutex::new(None), radar_cache: Mutex::new(None), iow_cache: Mutex::new(HashMap::new()) }
+    App { points, grid, villages, villages_geojson, shelters_geojson, shelters, flood_shelters_geojson, flood_shelters, resources, conservation, conservation_layers, evac_maps_dir, alerts_cache: Mutex::new(None), pop_cache: Mutex::new(None), warn_cache: Mutex::new(None), radar_cache: Mutex::new(None), iow_cache: Mutex::new(HashMap::new()), rain_cache: Mutex::new(None), water_alerts_cache: Mutex::new(None) }
 }
 
 #[derive(Deserialize)]
@@ -1182,25 +1184,341 @@ fn parse_iso8601_epoch(s: &str) -> Option<i64> {
     Some(days_from_civil(d[0], d[1], d[2]) * 86400 + t[0] * 3600 + t[1] * 60 + t[2] - 8 * 3600)
 }
 
-async fn iow_geojson(State(app): State<Arc<App>>, Path(kind): Path<String>) -> impl IntoResponse {
-    let kind = kind.strip_suffix(".geojson").unwrap_or(&kind).to_string();
+// IoW 快取共用：10 分鐘內回快取；抓取失敗回舊快取（若有）
+async fn iow_body_cached(app: &App, kind: &str) -> Result<String, String> {
     {
         let cache = app.iow_cache.lock().unwrap();
-        if let Some((at, body)) = cache.get(&kind) {
+        if let Some((at, body)) = cache.get(kind) {
+            if at.elapsed() < std::time::Duration::from_secs(600) {
+                return Ok(body.clone());
+            }
+        }
+    }
+    match build_iow_geojson(kind).await {
+        Ok(body) => {
+            app.iow_cache.lock().unwrap().insert(kind.to_string(), (Instant::now(), body.clone()));
+            Ok(body)
+        }
+        Err(e) => {
+            let cache = app.iow_cache.lock().unwrap();
+            if let Some((_, body)) = cache.get(kind) {
+                return Ok(body.clone());
+            }
+            Err(e)
+        }
+    }
+}
+
+async fn iow_geojson(State(app): State<Arc<App>>, Path(kind): Path<String>) -> impl IntoResponse {
+    let kind = kind.strip_suffix(".geojson").unwrap_or(&kind).to_string();
+    match iow_body_cached(&app, &kind).await {
+        Ok(body) => ([(header::CONTENT_TYPE, "application/geo+json")], body).into_response(),
+        Err(e) => (StatusCode::BAD_GATEWAY, Json(serde_json::json!({"detail": e}))).into_response(),
+    }
+}
+
+// ===== CWA 自動雨量站即時雨量（O-A0002-001）=====
+// 篩桃園市站，WGS84 座標，含 10 分鐘/1/3/6/12/24 小時累積雨量；
+// 負值（如 -99 無資料）轉 null。服務端快取 10 分鐘，抓取失敗回舊快取。
+fn cwa_num(v: &serde_json::Value) -> Option<f64> {
+    let x = v.as_str().and_then(|t| t.trim().parse::<f64>().ok())
+        .or_else(|| v.as_f64())?;
+    if x < 0.0 { None } else { Some(x) }
+}
+
+async fn build_rain_geojson() -> Result<String, String> {
+    let url = format!("https://opendata.cwa.gov.tw/api/v1/rest/datastore/O-A0002-001?Authorization={}&format=JSON", cwa_key()?);
+    let text = curl_text(&url).await.ok_or("CWA rain fetch failed")?;
+    let d: serde_json::Value = serde_json::from_str(&text).map_err(|_| "CWA rain parse failed")?;
+    let stations = d["records"]["Station"].as_array().ok_or("CWA rain empty response")?;
+    let mut features = Vec::new();
+    let mut latest = String::new();
+    let mut max1h: Option<(f64, String, String)> = None; // (mm, 站名, 區)
+    for st in stations {
+        let geo = &st["GeoInfo"];
+        if geo["CountyName"].as_str() != Some("桃園市") { continue; }
+        let coord = geo["Coordinates"].as_array()
+            .and_then(|a| a.iter().find(|c| c["CoordinateName"].as_str() == Some("WGS84")));
+        let (Some(lon), Some(lat)) = (
+            coord.and_then(|c| cwa_num(&c["StationLongitude"])),
+            coord.and_then(|c| cwa_num(&c["StationLatitude"])),
+        ) else { continue };
+        let re = &st["RainfallElement"];
+        let rain = |k: &str| cwa_num(&re[k]["Precipitation"]);
+        let obs = st["ObsTime"]["DateTime"].as_str().unwrap_or("").to_string();
+        if obs > latest { latest = obs.clone(); }
+        let name = st["StationName"].as_str().unwrap_or("").to_string();
+        let town = geo["TownName"].as_str().unwrap_or("").to_string();
+        if let Some(v) = rain("Past1hr") {
+            if max1h.as_ref().map(|m| v > m.0).unwrap_or(true) {
+                max1h = Some((v, name.clone(), town.clone()));
+            }
+        }
+        features.push(serde_json::json!({
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [lon, lat]},
+            "properties": {
+                "name": name, "station_id": st["StationId"], "district": town,
+                "maintainer": st["Maintainer"],
+                "altitude_m": cwa_num(&geo["StationAltitude"]),
+                "obs_time": obs,
+                "rain_now_mm": rain("Now"),
+                "rain_10min_mm": rain("Past10Min"),
+                "rain_1h_mm": rain("Past1hr"),
+                "rain_3h_mm": rain("Past3hr"),
+                "rain_6h_mm": rain("Past6Hr"),
+                "rain_12h_mm": rain("Past12hr"),
+                "rain_24h_mm": rain("Past24hr"),
+            }
+        }));
+    }
+    if features.is_empty() { return Err("CWA rain: no Taoyuan stations".into()); }
+    let total = features.len();
+    let (max_v, max_name, max_town) = max1h.unwrap_or((0.0, String::new(), String::new()));
+    Ok(serde_json::json!({
+        "type": "FeatureCollection", "features": features,
+        "total": total, "latest_obs_time": latest,
+        "max_rain_1h": {"station": max_name, "district": max_town, "mm": max_v},
+        "source": "中央氣象署自動雨量站即時資料 O-A0002-001",
+        "message": if max_v > 0.0 {
+            format!("雨量站 {total} 站（桃園市），最新觀測 {latest}，最大1小時累積 {max_name}（{max_town}）{max_v} mm")
+        } else {
+            format!("雨量站 {total} 站（桃園市），最新觀測 {latest}，最大1小時累積 0 mm")
+        },
+    }).to_string())
+}
+
+async fn rain_stations_geojson(State(app): State<Arc<App>>) -> impl IntoResponse {
+    {
+        let cache = app.rain_cache.lock().unwrap();
+        if let Some((at, body)) = &*cache {
             if at.elapsed() < std::time::Duration::from_secs(600) {
                 return ([(header::CONTENT_TYPE, "application/geo+json")], body.clone()).into_response();
             }
         }
     }
-    match build_iow_geojson(&kind).await {
+    match build_rain_geojson().await {
         Ok(body) => {
-            app.iow_cache.lock().unwrap().insert(kind, (Instant::now(), body.clone()));
+            *app.rain_cache.lock().unwrap() = Some((Instant::now(), body.clone()));
             ([(header::CONTENT_TYPE, "application/geo+json")], body).into_response()
         }
         Err(e) => {
-            let cache = app.iow_cache.lock().unwrap();
-            if let Some((_, body)) = cache.get(&kind) {
+            let cache = app.rain_cache.lock().unwrap();
+            if let Some((_, body)) = &*cache {
                 return ([(header::CONTENT_TYPE, "application/geo+json")], body.clone()).into_response();
+            }
+            (StatusCode::BAD_GATEWAY, Json(serde_json::json!({"detail": e}))).into_response()
+        }
+    }
+}
+
+// ===== 水位警戒判讀：IoW 即時水位 vs 附錄11 一/二級警戒水位 =====
+// 配對方法：站名正規化（去空白、去尾字「站」）完全一致優先，其次座標距離 <=100m；
+// 同一 IoW 站只配一個附錄11 站（名稱一致者先配，其餘依距離近者先配）。
+// 基準一致性檢查（重要）：附錄11 警戒值多為絕對高程（公尺，8~241），
+// 滯洪池/區排站則為水深尺度（<=4.62，與 >=8.29 之間有明顯間隔）；
+// IoW 桃園市府站即時值多為相對水深（0~2m），農田水利署埤塘站為絕對高程。
+// 兩者尺度不一致時直接比對會永遠不超限、造成假安全，故標記「無法判讀」不計入正常：
+//   - 警戒值 <=5（水深尺度）：與同站 IoW 水深直接比對；
+//   - 警戒值 >5（高程尺度）：僅當 IoW 值 >5（絕對高程型測站）才比對，否則無法判讀。
+// 測值逾 2 小時標記 stale（仍列出超警戒，但註明時間）。
+fn norm_station_name(s: &str) -> String {
+    let t: String = s.chars().filter(|c| !c.is_whitespace() && *c != '\u{3000}').collect();
+    t.strip_suffix('站').unwrap_or(&t).to_string()
+}
+
+fn station_impact(app: &App, lon: f64, lat: f64) -> serde_json::Value {
+    // 所在里（點在里界內）+ 該里保全戶數/人數（表2-1 聚合）+ 半徑1km 人口/門牌
+    let village = app.villages.iter()
+        .find(|v| lon >= v.bbox[0] && lon <= v.bbox[2] && lat >= v.bbox[1] && lat <= v.bbox[3]
+            && pip((lon, lat), &v.ring));
+    let (mut cons_households, mut cons_people) = (0i64, 0i64);
+    if let Some(v) = village {
+        if let Some(items) = app.conservation["conservation"].as_array() {
+            for c in items {
+                if c["district"].as_str() != Some(v.town.as_str()) { continue; }
+                let hit = c["villages"].as_array()
+                    .map(|a| a.iter().any(|x| x.as_str() == Some(v.name.as_str())))
+                    .unwrap_or(false);
+                if hit {
+                    cons_households += c["households"].as_i64().unwrap_or(0);
+                    cons_people += c["people"].as_i64().unwrap_or(0);
+                }
+            }
+        }
+    }
+    let ring = circle_ring(lon, lat, 1000.0);
+    serde_json::json!({
+        "village_district": village.map(|v| v.town.clone()),
+        "village": village.map(|v| v.name.clone()),
+        "village_population": village.map(|v| v.pop),
+        "conservation_households": cons_households,
+        "conservation_people": cons_people,
+        "radius_1km_population": app.population_polygon(&ring, 0.2),
+        "radius_1km_households": app.households_point(lon, lat, 1000.0),
+        "method": "所在里保全人數（表2-1依里聚合）＋半徑1km人口（村里交集>=20%整里計入）/門牌點數，粗估",
+    })
+}
+
+async fn build_water_alerts(app: &App) -> Result<String, String> {
+    let iow_text = iow_body_cached(app, "river").await?;
+    let iow: serde_json::Value = serde_json::from_str(&iow_text).map_err(|_| "IoW parse failed")?;
+    let iow_feats = iow["features"].as_array().cloned().unwrap_or_default();
+    let appendix = app.conservation["water_stations"].as_array().cloned().unwrap_or_default();
+    let now = now_unix();
+
+    // IoW 站整理：名稱/座標/水位測值（優先「水位」，其次含水位者；同名取最新）
+    struct IowSt { name: String, lon: f64, lat: f64, value: Option<f64>, ts: String }
+    let mut iow_sts: Vec<IowSt> = Vec::new();
+    for f in &iow_feats {
+        let coords = f["geometry"]["coordinates"].as_array();
+        let (Some(lon), Some(lat)) = (
+            coords.and_then(|c| c.first()).and_then(|v| v.as_f64()),
+            coords.and_then(|c| c.get(1)).and_then(|v| v.as_f64()),
+        ) else { continue };
+        let mut best: Option<(bool, String, f64)> = None; // (是否恰為水位, 時間, 值)
+        for m in f["properties"]["measurements"].as_array().cloned().unwrap_or_default() {
+            let mname = m["name"].as_str().unwrap_or("");
+            if !mname.contains("水位") { continue; }
+            let (Some(v), ts) = (m["value"].as_f64(), m["timestamp"].as_str().unwrap_or("").to_string()) else { continue };
+            let cand = (mname == "水位", ts, v);
+            if best.as_ref().map(|b| (cand.0, &cand.1) > (b.0, &b.1)).unwrap_or(true) { best = Some(cand); }
+        }
+        iow_sts.push(IowSt {
+            name: f["properties"]["name"].as_str().unwrap_or("").to_string(),
+            lon, lat,
+            value: best.as_ref().map(|b| b.2),
+            ts: best.map(|b| b.1).unwrap_or_default(),
+        });
+    }
+
+    // 配對候選：(附錄索引, IoW索引, 距離m, 名稱一致)
+    let mut cands: Vec<(usize, usize, f64, bool)> = Vec::new();
+    for (ai, a) in appendix.iter().enumerate() {
+        let (Some(alon), Some(alat)) = (a["lon"].as_f64(), a["lat"].as_f64()) else { continue };
+        let aname = norm_station_name(a["name"].as_str().unwrap_or(""));
+        for (ii, st) in iow_sts.iter().enumerate() {
+            let dx = (st.lon - alon) * MX; let dy = (st.lat - alat) * MY;
+            let dist = (dx * dx + dy * dy).sqrt();
+            let name_eq = !aname.is_empty() && aname == norm_station_name(&st.name);
+            if name_eq || dist <= 100.0 { cands.push((ai, ii, dist, name_eq)); }
+        }
+    }
+    // 名稱一致先配、距離近先配；每站各配一次
+    cands.sort_by(|x, y| y.3.cmp(&x.3).then(x.2.partial_cmp(&y.2).unwrap_or(std::cmp::Ordering::Equal)));
+    let mut paired: HashMap<usize, (usize, f64, bool)> = HashMap::new();
+    let mut used_iow = std::collections::HashSet::new();
+    for (ai, ii, dist, name_eq) in cands {
+        if paired.contains_key(&ai) || used_iow.contains(&ii) { continue; }
+        paired.insert(ai, (ii, dist, name_eq));
+        used_iow.insert(ii);
+    }
+
+    let mut stations = Vec::new();
+    let mut alerts = Vec::new();
+    let (mut n_name, mut n_dist, mut n_comparable, mut n_incomparable, mut n_no_value) = (0, 0, 0, 0, 0);
+    let mut latest = String::new();
+    for (ai, a) in appendix.iter().enumerate() {
+        let (Some(alon), Some(alat)) = (a["lon"].as_f64(), a["lat"].as_f64()) else { continue };
+        let level1 = a["level1"].as_f64().unwrap_or(f64::NAN);
+        let level2 = a["level2"].as_f64().unwrap_or(f64::NAN);
+        let base = serde_json::json!({
+            "name": a["name"], "river": a["river"], "district": a["district"],
+            "lon": alon, "lat": alat, "level1": level1, "level2": level2,
+        });
+        let Some(&(ii, dist, name_eq)) = paired.get(&ai) else {
+            let mut s = base; s["status"] = "unpaired".into();
+            stations.push(s); continue;
+        };
+        if name_eq { n_name += 1; } else { n_dist += 1; }
+        let st = &iow_sts[ii];
+        if st.ts > latest { latest = st.ts.clone(); }
+        let stale = parse_iso8601_epoch(&st.ts).map(|e| now - e > 7200).unwrap_or(true);
+        let mut s = base;
+        s["iow_name"] = st.name.clone().into();
+        s["match_method"] = if name_eq { "name" } else { "distance" }.into();
+        s["match_distance_m"] = serde_json::json!((dist * 10.0).round() / 10.0);
+        s["current_level"] = serde_json::json!(st.value);
+        s["obs_time"] = st.ts.clone().into();
+        s["stale"] = stale.into();
+        match st.value {
+            None => { n_no_value += 1; s["status"] = "no_value".into(); }
+            Some(v) => {
+                let comparable = level1 <= 5.0 || v > 5.0;
+                if !comparable {
+                    n_incomparable += 1;
+                    s["status"] = "incomparable".into();
+                    s["status_note"] = "警戒值為絕對高程、IoW即時值為相對水深，基準不一致無法判讀（非安全）".into();
+                } else {
+                    n_comparable += 1;
+                    s["margin_to_level2_m"] = serde_json::json!(((v - level2) * 1000.0).round() / 1000.0);
+                    s["margin_to_level1_m"] = serde_json::json!(((v - level1) * 1000.0).round() / 1000.0);
+                    let exceeded = if v >= level1 { Some(1) } else if v >= level2 { Some(2) } else { None };
+                    match exceeded {
+                        Some(lv) => {
+                            s["status"] = if lv == 1 { "alert_level1" } else { "alert_level2" }.into();
+                            let threshold = if lv == 1 { level1 } else { level2 };
+                            let mut al = s.clone();
+                            al["exceeded_level"] = lv.into();
+                            al["exceedance_m"] = serde_json::json!(((v - threshold) * 1000.0).round() / 1000.0);
+                            al["impact"] = station_impact(app, alon, alat);
+                            alerts.push(al);
+                        }
+                        None => { s["status"] = "normal".into(); }
+                    }
+                }
+            }
+        }
+        stations.push(s);
+    }
+    alerts.sort_by(|x, y| {
+        x["exceeded_level"].as_i64().cmp(&y["exceeded_level"].as_i64())
+            .then(y["exceedance_m"].as_f64().partial_cmp(&x["exceedance_m"].as_f64())
+                .unwrap_or(std::cmp::Ordering::Equal))
+    });
+    let n_alert1 = alerts.iter().filter(|a| a["exceeded_level"].as_i64() == Some(1)).count();
+    let n_alert2 = alerts.len() - n_alert1;
+    let unpaired: Vec<_> = stations.iter()
+        .filter(|s| s["status"].as_str() == Some("unpaired"))
+        .map(|s| s["name"].clone()).collect();
+    Ok(serde_json::json!({
+        "source": "水利署 IoW 河川/區排水位即時測值 vs 桃園市水災保全計畫附錄11 警戒水位",
+        "latest_obs_time": latest,
+        "counts": {
+            "appendix_total": appendix.len(), "iow_total": iow_sts.len(),
+            "paired": paired.len(), "paired_by_name": n_name, "paired_by_distance": n_dist,
+            "comparable": n_comparable, "incomparable_datum": n_incomparable,
+            "no_value": n_no_value, "unpaired": unpaired.len(),
+            "alert_level1": n_alert1, "alert_level2": n_alert2,
+        },
+        "method": "配對：站名正規化（去空白/尾字「站」）完全一致優先，其次座標距離<=100m，同一IoW站只配一站。判讀：即時水位>=一級警戒為超一級、>=二級為超二級；測值逾2小時標記stale。",
+        "datum_note": "附錄11警戒值多為絕對高程、IoW市府站即時值多為相對水深，尺度不一致者標記incomparable無法判讀，不代表安全；僅警戒值<=5m（滯洪池/區排水深尺度）或IoW值>5m（絕對高程型）者納入判讀。",
+        "alerts": alerts,
+        "stations": stations,
+        "unpaired_names": unpaired,
+        "message": format!("配對 {} 站（名稱{}／座標{}），可判讀 {} 站，超一級 {} 站、超二級 {} 站，基準不一致無法判讀 {} 站，未配對 {} 站",
+            paired.len(), n_name, n_dist, n_comparable, n_alert1, n_alert2, n_incomparable, unpaired.len()),
+    }).to_string())
+}
+
+async fn water_alerts(State(app): State<Arc<App>>) -> impl IntoResponse {
+    {
+        let cache = app.water_alerts_cache.lock().unwrap();
+        if let Some((at, body)) = &*cache {
+            if at.elapsed() < std::time::Duration::from_secs(600) {
+                return ([(header::CONTENT_TYPE, "application/json")], body.clone()).into_response();
+            }
+        }
+    }
+    match build_water_alerts(&app).await {
+        Ok(body) => {
+            *app.water_alerts_cache.lock().unwrap() = Some((Instant::now(), body.clone()));
+            ([(header::CONTENT_TYPE, "application/json")], body).into_response()
+        }
+        Err(e) => {
+            let cache = app.water_alerts_cache.lock().unwrap();
+            if let Some((_, body)) = &*cache {
+                return ([(header::CONTENT_TYPE, "application/json")], body.clone()).into_response();
             }
             (StatusCode::BAD_GATEWAY, Json(serde_json::json!({"detail": e}))).into_response()
         }
@@ -1239,6 +1557,8 @@ async fn main() {
         .route("/api/cwa-warnings.geojson", get(cwa_warnings_geojson))
         .route("/api/radar.png", get(radar_png))
         .route("/api/iow/{kind}", get(iow_geojson))
+        .route("/api/rain-stations.geojson", get(rain_stations_geojson))
+        .route("/api/water-alerts", get(water_alerts))
         .with_state(app);
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await.expect("bind");
     eprintln!("taoyuan-impact listening 127.0.0.1:{port}");

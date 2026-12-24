@@ -22,6 +22,9 @@
  input[type=range]{width:100%}
  #msg{color:#c0392b;min-height:20px}
  .flood-shelter-icon{background:transparent;border:none}
+ #water-alert-banner{display:none;background:#c0392b;color:#fff;padding:8px 16px;
+   font-size:16px;font-weight:700;line-height:1.6;cursor:pointer}
+ #water-alert-banner .wa-sub{font-size:13px;font-weight:400}
  .flood-shelter-icon span{display:block;width:11px;height:11px;margin:2px;background:#c2185b;
    border:2px solid #fff;transform:rotate(45deg);box-shadow:0 0 3px rgba(0,0,0,.5)}
 
@@ -72,6 +75,7 @@
 </head>
 <body>
 <header>桃園災害影響評估</header>
+<div id="water-alert-banner" title="點選定位至第一個超警戒站"></div>
 <div id="wrap">
  <div id="map"></div>
  <div id="side">
@@ -216,6 +220,8 @@
    <label><input type="checkbox" id="layer-iow-watergate"> 閘門即時開度/水位（水利署 IoW）</label><br>
    <label><input type="checkbox" id="layer-iow-groundwater"> 地下水位站（水利署 IoW）</label>
    <div class="label">來源：水利署水資源物聯網 IoW 即時測值（勾選載入，服務端快取10分鐘）；都市淹水感知器需會員驗證，待申請</div>
+   <label><input type="checkbox" id="layer-rain-stations"> 雨量站即時雨量（氣象署）</label>
+   <div class="label">來源：中央氣象署自動雨量站 O-A0002-001（桃園市，依1小時累積雨量分級著色，服務端快取10分鐘）</div>
    <div class="label" id="layer-msg"></div>
   </div>
   <div class="card">
@@ -647,12 +653,18 @@ const CONS_LAYER_DEF={
   'water-stations':{color:'#2471a3',radius:7,
     popup:p=>'<b>水位站｜'+esc(p.name)+'</b><br>'+(p.river?'水系：'+esc(p.river)+'<br>':'')+
       '位置：'+esc(p.district)+'<br>一級警戒水位：'+p.level1+' 公尺<br>二級警戒水位：'+p.level2+' 公尺'+
+      waterStationAlertHtml(p.name)+
       '<br>定位：'+(LOCATE_LABEL[p.locate_method]||esc(p.locate_method))},
   pumps:{color:'#148f77',radius:8,
     popup:p=>'<b>抽水機預佈｜'+esc(p.location)+'</b><br>保全地區：'+esc(p.area_text)+'<br>尺寸/數量：'+esc(p.size)+
       '<br>定位：'+(LOCATE_LABEL[p.locate_method]||esc(p.locate_method))}};
 async function toggleConsLayer(name,checked){
   if(!checked){if(consLayers[name])map.removeLayer(consLayers[name]);return;}
+  if(name==='water-stations'){
+    // 每次勾選重抓警戒判讀並重建圖層，超警戒站紅/橘醒目標示
+    await loadWaterAlerts();
+    if(consLayers[name]){map.removeLayer(consLayers[name]);delete consLayers[name];}
+  }
   if(!consLayers[name]){
     layerMsg.textContent='保全計畫圖層載入中…';
     const gj=await fetch('/api/conservation/layers.geojson?layer='+name)
@@ -660,8 +672,15 @@ async function toggleConsLayer(name,checked){
     const def=CONS_LAYER_DEF[name];
     consLayers[name]=L.geoJSON(gj,{
       style:def.style,
-      pointToLayer:(f,latlng)=>L.circleMarker(latlng,{radius:def.radius||7,color:'#fff',weight:1,
-        fillColor:def.color,fillOpacity:0.9}),
+      pointToLayer:(f,latlng)=>{
+        if(name==='water-stations'){
+          const st=waterStationByName[f.properties.name];
+          if(st&&(st.status==='alert_level1'||st.status==='alert_level2'))
+            return L.circleMarker(latlng,{radius:11,color:'#fff',weight:2,
+              fillColor:st.status==='alert_level1'?'#c0392b':'#e67e22',fillOpacity:1});
+        }
+        return L.circleMarker(latlng,{radius:def.radius||7,color:'#fff',weight:1,
+          fillColor:def.color,fillOpacity:0.9});},
       onEachFeature:(f,l)=>l.bindPopup(def.popup(f.properties),{maxWidth:380})});
     layerMsg.textContent='保全計畫圖層：'+(gj.features||[]).length+' 筆';
   }
@@ -794,6 +813,104 @@ for(const kind of Object.keys(IOW_STYLE)){
     }else if(iowLayers[kind]){map.removeLayer(iowLayers[kind]);}
   };
 }
+
+// ===== 雨量站即時雨量（CWA O-A0002-001，勾選載入、每次勾選重抓）=====
+let rainStationLayer=null;
+const rainColor=v=>v==null?'#95a5a6':v<=0?'#d6eaf8':v<=10?'#5dade2':
+  v<=20?'#2471a3':v<=40?'#e67e22':v<=60?'#c0392b':'#7b241c';
+const rainMm=v=>v==null?'—':v+' mm';
+document.getElementById('layer-rain-stations').onchange=async e=>{
+  if(e.target.checked){
+    layerMsg.textContent='雨量站載入中…';
+    try{
+      const gj=await fetch('/api/rain-stations.geojson')
+        .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});
+      if(rainStationLayer)map.removeLayer(rainStationLayer);
+      rainStationLayer=L.geoJSON(gj,{
+        pointToLayer:(f,latlng)=>L.circleMarker(latlng,{
+          radius:f.properties.rain_1h_mm>20?10:f.properties.rain_1h_mm>0?8:6,
+          color:'#fff',weight:1,
+          fillColor:rainColor(f.properties.rain_1h_mm),fillOpacity:0.95}),
+        onEachFeature:(f,l)=>{const p=f.properties;
+          l.bindPopup('<b>雨量站｜'+esc(p.name)+'（'+esc(p.district)+'）</b>'+
+            '<br>1小時累積：<b>'+rainMm(p.rain_1h_mm)+'</b>'+
+            '<br>3小時：'+rainMm(p.rain_3h_mm)+'｜6小時：'+rainMm(p.rain_6h_mm)+
+            '<br>12小時：'+rainMm(p.rain_12h_mm)+'｜24小時：'+rainMm(p.rain_24h_mm)+
+            '<br>10分鐘：'+rainMm(p.rain_10min_mm)+
+            '<br>觀測時間：'+esc(String(p.obs_time).replace('T',' ').slice(0,16))+
+            '<br>來源：中央氣象署自動雨量站 O-A0002-001',
+            {maxWidth:340});}}).addTo(map);
+      layerMsg.textContent=gj.message||'';
+    }catch(err){layerMsg.textContent='雨量站載入失敗：'+err;e.target.checked=false;return;}
+  }else if(rainStationLayer){map.removeLayer(rainStationLayer);}
+};
+
+// ===== 水位警戒判讀（IoW 即時水位 vs 附錄11 警戒水位）=====
+// 頁面載入即查詢；有超警戒才顯示頁首紅色橫幅。水位站圖層勾選時重抓並標示。
+let waterAlertsData=null;
+const waterStationByName={};
+function waterStationAlertHtml(name){
+  const st=waterStationByName[name];
+  if(!st)return '<br>警戒判讀：尚未載入';
+  if(st.status==='unpaired')return '<br>警戒判讀：無對應 IoW 即時站，未判讀';
+  let h='<br>IoW 即時水位：'+(st.current_level==null?'—':st.current_level+' 公尺')+
+    '（'+esc(st.iow_name||'')+'，'+esc(String(st.obs_time||'').replace('T',' ').slice(0,16))+
+    (st.stale?'，測值逾2小時':'')+'）';
+  if(st.status==='alert_level1'||st.status==='alert_level2'){
+    const al=(waterAlertsData.alerts||[]).find(a=>a.name===name);
+    h+='<br><b style="color:#c0392b">⚠ 超'+(st.status==='alert_level1'?'一':'二')+
+      '級警戒'+(al?' +'+al.exceedance_m+' 公尺':'')+'</b>';
+    if(al&&al.impact){
+      const im=al.impact;
+      h+='<br>周邊影響估算：所在里 '+(im.village?esc(im.village_district)+esc(im.village):'—')+
+        '，保全 '+fmt(im.conservation_households)+' 戶／'+fmt(im.conservation_people)+' 人'+
+        '<br>半徑1km：人口約 '+fmt(im.radius_1km_population)+' 人、門牌 '+fmt(im.radius_1km_households)+' 點'+
+        '<br><span class="label">'+esc(im.method)+'</span>';
+    }
+  }else if(st.status==='normal'){
+    h+='<br>警戒判讀：未超警戒（距二級 '+(st.margin_to_level2_m!=null?st.margin_to_level2_m:'—')+' 公尺）';
+  }else if(st.status==='incomparable'){
+    h+='<br>警戒判讀：基準不一致無法判讀（警戒值為絕對高程、IoW 為相對水深，非安全）';
+  }else if(st.status==='no_value'){
+    h+='<br>警戒判讀：IoW 目前無測值，未判讀';
+  }
+  return h;
+}
+async function loadWaterAlerts(){
+  try{
+    const d=await fetch('/api/water-alerts')
+      .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});
+    waterAlertsData=d;
+    Object.keys(waterStationByName).forEach(k=>delete waterStationByName[k]);
+    (d.stations||[]).forEach(st=>{waterStationByName[st.name]=st;});
+    const banner=document.getElementById('water-alert-banner');
+    const alerts=d.alerts||[];
+    if(alerts.length){
+      banner.innerHTML='⚠ 水位超警戒 '+alerts.length+' 站：'+alerts.map(a=>
+        esc(a.name)+' 超'+(a.exceeded_level===1?'一':'二')+'級 +'+a.exceedance_m+'m'+
+        (a.stale?'（測值逾2小時）':'')).join('、')+
+        '<span class="wa-sub">（IoW 即時水位 vs 附錄11警戒水位，最新測值 '+
+        esc(String(d.latest_obs_time||'').replace('T',' ').slice(0,16))+'；點選定位）</span>';
+      banner.style.display='block';
+      banner.onclick=()=>{
+        const c=document.getElementById('layer-cons-water');
+        if(c&&!c.checked){c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}));}
+        map.setView([alerts[0].lat,alerts[0].lon],Math.max(map.getZoom(),14));
+      };
+    }else{
+      banner.style.display='none';banner.innerHTML='';
+    }
+    const wrap=document.getElementById('wrap');
+    if(wrap)wrap.style.height='calc(100vh - 45px - '+
+      (banner.style.display==='block'?banner.offsetHeight:0)+'px)';
+    try{map.invalidateSize();}catch(e){}
+    return d;
+  }catch(err){
+    // 判讀失敗不顯示橫幅（避免誤報），水位站 popup 會註明尚未載入
+    return null;
+  }
+}
+loadWaterAlerts();
 </script>
 <script>
 // ===== UI/UX 改版（2026-12-24）：分頁面板、圖層分組摺疊、圖層搜尋、
@@ -879,7 +996,7 @@ Array.prototype.slice.call(layerCard.childNodes).forEach(function(node){
 var GROUPS=[
  ['基本圖資',['layer-villages','layer-shelters','layer-flood-shelters','layer-resources']],
  ['災害潛勢',['layer-flood','layer-cons-villages','layer-cons-hotspots','layer-cons-flood']],
- ['即時監測',['layer-iow-river','layer-iow-watergate','layer-iow-groundwater','layer-cons-water','layer-radar']],
+ ['即時監測',['layer-rain-stations','layer-iow-river','layer-iow-watergate','layer-iow-groundwater','layer-cons-water','layer-radar']],
  ['預警預報',['layer-alerts','layer-cwawarn','layer-pop']],
  ['整備資源',['layer-cons-pumps']]
 ];
@@ -890,7 +1007,7 @@ var KEYWORDS={
  'layer-cons-hotspots':'防汛熱點 積水','layer-cons-flood':'重大淹水 歷史',
  'layer-iow-river':'河川 區排 水位 IoW 即時','layer-iow-watergate':'閘門 開度 IoW',
  'layer-iow-groundwater':'地下水位 IoW','layer-cons-water':'水位站 警戒水位 附錄11',
- 'layer-radar':'雷達回波 氣象署','layer-alerts':'示警 NCDR 降雨 颱風',
+ 'layer-radar':'雷達回波 氣象署','layer-rain-stations':'雨量站 即時雨量 氣象署 累積','layer-alerts':'示警 NCDR 降雨 颱風',
  'layer-cwawarn':'警特報 氣象署 颱風 豪雨','layer-pop':'降雨機率 鄉鎮 氣象署',
  'layer-cons-pumps':'抽水機 預佈'};
 var groupEls=[]; var itemEls={};
@@ -936,7 +1053,7 @@ layerCard.innerHTML='';
 var scenarioBar=el('div','ui-scenarios');
 scenarioBar.appendChild(el('div','label','一鍵情境組合'));
 var SCENARIOS={
- '防汛應變':['layer-flood','layer-cons-villages','layer-cons-water','layer-radar','layer-alerts'],
+ '防汛應變':['layer-flood','layer-cons-villages','layer-cons-water','layer-rain-stations','layer-radar','layer-alerts'],
  '疏散整備':['layer-shelters','layer-flood-shelters','layer-cons-villages','layer-resources'],
  '全部關閉':[]
 };
@@ -986,7 +1103,13 @@ var LEGENDS={
    'transform:rotate(45deg)"></span> 桃紅菱形（避難所為橘色圓點）'],
  'layer-iow-river':['IoW 河川/區排水位',sw('#2471a3')+'即時測值 '+sw('#95a5a6')+'逾1小時'],
  'layer-iow-watergate':['IoW 閘門',sw('#b9770e')+'即時測值 '+sw('#95a5a6')+'逾1小時'],
- 'layer-iow-groundwater':['IoW 地下水位',sw('#6c3483')+'即時測值 '+sw('#95a5a6')+'逾1小時']
+ 'layer-iow-groundwater':['IoW 地下水位',sw('#6c3483')+'即時測值 '+sw('#95a5a6')+'逾1小時'],
+ 'layer-rain-stations':['雨量站1小時累積雨量（mm）',
+   sw('#d6eaf8')+'0 '+sw('#5dade2')+'≤10 '+sw('#2471a3')+'≤20 '+
+   sw('#e67e22')+'≤40 '+sw('#c0392b')+'≤60 '+sw('#7b241c')+'>60 '+
+   sw('#95a5a6')+'無資料'],
+ 'layer-cons-water':['水位站警戒判讀（IoW vs 附錄11）',
+   sw('#c0392b')+'超一級 '+sw('#e67e22')+'超二級 '+sw('#2471a3')+'未超/未判讀']
 };
 function refreshBadgesAndLegend(){
   groupEls.forEach(function(g){
