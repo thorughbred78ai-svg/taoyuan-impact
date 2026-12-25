@@ -263,3 +263,7 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
   會員驗證，待申請後再介接；堤防結構安全/沖刷深度/揚塵桃園無測站；
   二維淹水圖層資料停於 2023-08 且為中部範圍，未呈現；
   民生公共物聯網 STA 無法連線（服務結束），未介接。
+
+## 記憶體分配器
+
+全域分配器採 [mimalloc](https://github.com/microsoft/mimalloc)（feature `mimalloc`，預設啟用）；以 `cargo build --release --no-default-features` 可改回系統分配器。小型服務建議設定環境變數 `MIMALLOC_ARENA_EAGER_COMMIT=0` 降低閒置 RSS。

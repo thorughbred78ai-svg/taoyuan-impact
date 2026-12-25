@@ -2,6 +2,13 @@
 // 門牌點/村里多邊形啟動時載入記憶體；人口 overlap 語意與舊 PostGIS 版相同：
 // 村里與查詢範圍交集面積比 >= overlap_ratio 時，整里人口計入。
 // 交集面積：查詢多邊形耳切三角化後，以凸三角形逐一 Sutherland–Hodgman 裁剪村里環，面積加總（精確，非柵格近似）。
+
+// 全域記憶體分配器：mimalloc（Microsoft 維護，小體積、高效能；
+// 可用 --no-default-features 關閉，改回系統分配器）。
+#[cfg(feature = "mimalloc")]
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 use axum::{extract::{Path, Query, State}, http::{header, StatusCode}, response::{Html, IntoResponse, Json}, routing::{get, post}, Router};
 use serde::Deserialize;
 use std::collections::HashMap;
