@@ -295,6 +295,10 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
 
 ---
 
+## Telegram 查詢與推播範例
+
+[`telegram/`](telegram/) 提供標準函式庫 Python Bot 範例：`/alerts`、`/rain`、`/water`、`/search`、`/shelters` 指令查詢與新示警訂閱推播。token 只走環境變數、chat id 白名單，詳見 [telegram/README.md](telegram/README.md)。
+
 ## English
 
 # Taoyuan Disaster Impact Assessment (taoyuan-impact)
@@ -465,6 +469,10 @@ small services, setting `MIMALLOC_ARENA_EAGER_COMMIT=0` is recommended to lower 
 - 全部公開專案 / All public projects: https://github.com/thorughbred78ai-svg?tab=repositories
 - 創作者 / Creator: HHHuang（MIT License）
 
+
+## Telegram query & push example
+
+[`telegram/`](telegram/) contains a standard-library Python bot example: `/alerts`, `/rain`, `/water`, `/search`, `/shelters` queries plus new-alert subscription pushes. Token via environment only, chat-ID allow-list; see [telegram/README.md](telegram/README.md).
 
 ## AI Agent / Skill / MCP
 
