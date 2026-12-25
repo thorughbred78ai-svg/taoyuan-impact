@@ -1,5 +1,9 @@
 # 桃園災害影響評估（taoyuan-impact）
 
+[繁體中文](#繁體中文) | [English](#english)
+
+## 繁體中文
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/thorughbred78ai-svg/taoyuan-impact)](https://github.com/thorughbred78ai-svg/taoyuan-impact/releases)
 [![Rust](https://img.shields.io/badge/Rust-axum-orange?logo=rust)](https://www.rust-lang.org/)
@@ -24,6 +28,10 @@ curl -L https://github.com/thorughbred78ai-svg/taoyuan-impact/releases/download/
 單一 Rust axum 服務，在地圖上框選任意範圍即時計算受影響**門牌數與估計人口**，
 並可串接中央氣象署「未來1小時降雨預報」（F-B0046-001），自動圈出桃園市
 超過雨量門檻的預報區域並計算影響門牌/人口與涵蓋里別，輔助水患防災研判。
+
+## 語言切換
+
+頁首有 **繁中 / EN** 按鈕，可即時切換繁體中文/English：介面字串（標題/標籤/按鈕/選項/placeholder/tooltip/圖層名稱/圖例/結果表頭/錯誤訊息）雙語，切換自動重繪結果，偏好存 localStorage（`taoyuan-impact-lang`）。資料中的專有名詞（里名、避難所與設施名稱、站名、地址、NCDR/CWA 官方示警原文）保留中文原文，區名以羅馬拼音呈現（如 Taoyuan、Zhongli、Dayuan、Guanyin）；API 回應與儲存資料不變。
 
 ## 功能
 
@@ -284,3 +292,168 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
 ## 記憶體分配器
 
 全域分配器採 [mimalloc](https://github.com/microsoft/mimalloc)（feature `mimalloc`，預設啟用）；以 `cargo build --release --no-default-features` 可改回系統分配器。小型服務建議設定環境變數 `MIMALLOC_ARENA_EAGER_COMMIT=0` 降低閒置 RSS。
+
+---
+
+## English
+
+# Taoyuan Disaster Impact Assessment (taoyuan-impact)
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/thorughbred78ai-svg/taoyuan-impact)](https://github.com/thorughbred78ai-svg/taoyuan-impact/releases)
+[![Rust](https://img.shields.io/badge/Rust-axum-orange?logo=rust)](https://www.rust-lang.org/)
+
+![Taoyuan Disaster Impact Assessment screenshot](docs/screenshot.png)
+
+**Quick start** (Linux x86_64 prebuilt binary):
+
+```bash
+curl -L https://github.com/thorughbred78ai-svg/taoyuan-impact/releases/download/v1.0.0/taoyuan-impact-v1.0.0-linux-x86_64.tar.gz | tar xz && ./taoyuan-impact
+# Open http://127.0.0.1:8888  (PORT env var to change)
+```
+
+Or build from source: `cargo run --release`
+
+Creator: **HHHuang** | License: MIT
+
+The header has no agency logo image, only a text title.
+
+A single Rust axum service: draw any area on the map to instantly calculate the
+affected **address points and estimated population**, and connect to the Central
+Weather Administration (CWA) "next-1-hour rainfall forecast" (F-B0046-001) to
+automatically outline forecast areas in Taoyuan City above a rainfall threshold and
+calculate affected address points/population and covered villages, supporting flood
+disaster-prevention assessment.
+
+## Language
+
+The page header has a **繁中 / EN** toggle for instant Traditional Chinese / English
+switching. Interface text (titles, labels, buttons, options, placeholders, tooltips,
+layer names, legends, result headings, and error messages) is bilingual; switching
+re-renders the results, and the preference is stored in `localStorage`
+(`taoyuan-impact-lang`). Proper names in the source data (village names, shelter and
+facility names, station names, addresses, and official alert text from NCDR/CWA) are
+kept in the original Chinese, with district names romanized (e.g. Taoyuan, Zhongli,
+Dayuan, Guanyin); API responses and stored data are unchanged.
+
+## Features
+
+- Map page (Leaflet): polygon/rectangle/circle drawing automatically calculates area, address points, and estimated population; quick locate for the 13 districts of Taoyuan; population overlap-ratio slider recalculates instantly
+- Next-1-hour rainfall impact: thresholds 10/20/30/50 mm selectable; forecast grid cells are plotted and the impact area calculated automatically
+- Flood conservation plan search: keyword quick search of the Taoyuan City Flood-Prone Area Conservation Plan (April 2026 edition) (district/village/shelter/flood hotspot/major flooding area/pre-positioned pumps), click to locate on the map; conservation village boundaries colored by protected population, flood hotspot/flooding area/pre-positioned pump point layers; Appendix 7 evacuation maps searchable/previewable/downloadable as PNG (12 districts + 12 village overview maps, 24 total); Appendix 8 flood shelters as an independent layer (295 sites, 292 located); Appendix 11 water-level stations and alert levels layer (111 stations, Level 1/2 alert water levels)
+- Loads about 1.11 million Taoyuan address points at startup (TWD97→WGS84 inverse conversion implemented in-house) + population for 529 villages, with a grid spatial index and about 22 MB resident memory (2026-12-25 optimization: address points compressed as i32 fixed-point ×1e7 and sorted by cell with range indexes, streaming CSV line-by-line reads, typed village GeoJSON parsing, 2 tokio workers, malloc_trim after startup and every 10 minutes plus expired-cache cleanup; RSS went from about 74 MB with a 158 MB startup peak to about 22 MB with a peak of about 21 MB, with identical calculation results), replacing the original three Docker containers (Dash/FastAPI/PostGIS, about 223 MiB)
+
+## Architecture
+
+- Rust + axum + tokio + serde_json, static map page embedded in the binary
+- Binds `127.0.0.1:8888` (`PORT` env var can change it)
+- Population intersection area: query polygon ear-clipping triangulation + Sutherland–Hodgman clipping of village rings for exact calculation; villages reaching the overlap threshold (default 0.2) count their full population
+
+## Build and run
+
+```bash
+cargo build --release
+# Prepare the data files (see data/README.md), place them in data/ or set DATA_DIR
+# Apply for a CWA authorization code: https://opendata.cwa.gov.tw/
+CWA_AUTH_CODE=<your authorization code> ./target/release/taoyuan-impact
+# Open http://127.0.0.1:8888/
+```
+
+Environment variables:
+
+| Variable | Description | Default |
+|---|---|---|
+| `CWA_AUTH_CODE` | CWA open-data authorization code (required for rainfall forecast; never hard-code it) | none |
+| `DATA_DIR` | Data file directory | `~/projects/taoyuan-impact/data` |
+| `PORT` | Listening port | 8888 |
+
+## API
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/` | Map page |
+| GET | `/health` | Health check |
+| POST | `/households/polygon`, `/population/polygon`, `/area/polygon` | JSON `{"wkt_polygon":"POLYGON((lon lat,...))","overlap_ratio":0.2}` |
+| POST | `/households/point`, `/population/point`, `/area/point` | JSON `{"longitude":121.3009,"latitude":24.9936,"radius":500,"overlap_ratio":0.2}` |
+| GET | `/api/rain-impact?threshold=20` | Next-1-hour areas above the threshold in mm as GeoJSON + area/address points/population/villages/max rainfall/forecast time |
+| GET | `/api/villages.geojson` | Village boundary layer (529 villages, properties: district/village/population/households) |
+| GET | `/api/shelters.geojson` | Shelter layer (405 sites, properties: name/address/capacity/disaster_types) |
+| GET | `/api/flood-shelters.geojson` | Flood shelter layer (Appendix 8, 295 sites, properties: name/district/village/address/capacity/capacity_raw/source/plan_page/in_social_shelters/social_shelter_name/locate_method/locate_precision/locate_note; 3 unlocatable sites have null geometry, listed in top-level counts/unlocated) |
+| GET | `/api/resources.geojson?category=fire\|police\|hospital\|welfare\|gate` | Disaster-relief resource sites (814 records; omit category for all, with counts; properties: category/name/address/phone/extra) |
+| GET | `/api/conservation/search?q=大園&limit=50` | Conservation plan keyword search (conservation areas/flood hotspots/major flooding/pre-positioned pumps; space-separated keywords are ANDed; includes coordinates and locate_method, lon/lat null when unlocatable) |
+| GET | `/api/conservation/layers.geojson?layer=villages\|hotspots\|flood\|pumps\|water-stations` | Conservation plan layers (conservation village coloring/flood hotspots/major flooding areas/pre-positioned pumps/Appendix 11 water-level stations) |
+| GET | `/api/evac-maps?q=大園` | Appendix 7 evacuation map list (24 maps: 12 districts + 12 villages; q is a district/village keyword, space-separated AND) |
+| GET | `/api/evac-maps/{id}.png` | Evacuation map PNG (id from the list; `?download=1` for attachment download with a Chinese file name) |
+| GET | `/api/water-stations.geojson` | Appendix 11 flood-response water-level stations (111 stations, properties: name/river/district/level1/level2) |
+| GET | `/api/alerts.geojson` | NCDR real-time alert areas (Taoyuan rain/typhoon related, 10-minute cache) |
+| GET | `/api/radar.png` | CWA radar echo transparent layer O-A0058-005, server-side Mercator correction (5-minute cache) |
+| GET | `/api/pop.geojson?range=3d\|week` | CWA township rain probability (13 districts, F-D0047-005/007, 30-minute cache) |
+| GET | `/api/cwa-warnings.geojson` | CWA weather warnings (Taoyuan City typhoon/rain, W-C0033-001/002, 30-minute cache) |
+| GET | `/api/iow/river.geojson`, `/api/iow/watergate.geojson`, `/api/iow/groundwater.geojson` | Water Resources Agency IoW real-time readings (river water level/gates/groundwater, Taoyuan, 10-minute cache) |
+| GET | `/api/rain-stations.geojson` | CWA automatic rain gauge real-time rainfall O-A0002-001 (47 stations in Taoyuan City, 10-min/1/3/6/12/24-hour accumulations, 10-minute cache, stale cache on failure) |
+| GET | `/api/water-alerts` | Water-level alert assessment: IoW real-time levels vs Appendix 11 Level 1/2 alerts (matched/assessable/above-alert lists with impact estimates, 10-minute cache) |
+
+## Data sources
+
+- Address points: Taoyuan Open Data Platform "Taoyuan City address point coordinates" (Department of Civil Affairs)
+- Population: Ministry of the Interior household registration village population (ODRP014) + National Land Surveying and Mapping Center village boundaries
+- Rainfall forecast: CWA F-B0046-001 next-1-hour radar quantitative precipitation forecast grid
+- Radar echo: CWA O-A0058-005 integrated radar echo transparent layer (no key required); township rain probability F-D0047-005/007; weather warnings W-C0033-001/002 (authorization code required, injected via environment variable)
+- Conservation plan: Taoyuan City Government "Taoyuan City Flood-Prone Area Conservation Plan" (April 2026 edition, Water Resources Agency disaster-prevention information service https://fhy.wra.gov.tw/disaster/Uploads/Download/%E6%B0%B4%E7%81%BD%E4%BF%9D%E5%85%A8%E8%A8%88%E7%95%AB/%E6%A1%83%E5%9C%92%E5%B8%82%E6%B0%B4%E7%81%BD%E4%BF%9D%E5%85%A8%E8%A8%88%E7%95%AB.pdf); Tables 2-1/3-1 and Appendices 2/3/7/11 structured-extracted into `data/taoyuan_conservation.json` (rebuildable with `data/build_conservation.py`; the original PDF is not in the repo); Appendix 8 flood shelters extracted into `data/taoyuan_flood_shelters.geojson` (rebuildable with `data/build_flood_shelters.py`; contact persons/phone numbers discarded during parsing). Appendix 7 evacuation map PNGs are extracted to `data/evac-maps/` (about 23 MB, not in the repo; rerun the build script to re-extract); Appendix 11 water-level station coordinates are the LON/LAT in the table. Personal data such as village chief names, contact phone numbers, and pump custodians and their phone numbers were discarded during parsing and never stored in data files
+- See `data/README.md` for how to obtain and place the data files
+
+## Precision limitations
+
+- Population is a **village-level** approximation (about 4,460 people per village on average); small-area estimates have larger error and the overlap threshold has a noticeable effect — treat results as rough estimates
+- "Address points" are address-point counts (including commercial/office and other non-residential addresses), not household-registration household counts
+- This tool supports assessment; its output should not be the sole basis for administrative decisions
+
+## Acknowledgements
+
+The concept comes from the Tainan City Government public program "Disaster Impact
+Assessment Platform"
+([tainancity/tainanthon2024-water-resource-map-application](https://github.com/tainancity/tainanthon2024-water-resource-map-application), MIT);
+this project reimplements it in Rust with Taoyuan data and adds the rainfall-forecast
+integration.
+
+## Layers
+
+The right panel of the map page has three tabs: **Analysis** (drawn-area impact
+calculation, 13-district quick locate, next-1-hour rainfall forecast affected
+population), **Layers**, and **Search** (conservation plan keywords, evacuation
+maps); the panel can be collapsed with the header "☰ Panel" button to give the map
+full width, and on narrow screens it automatically moves below the map.
+
+The "Layers" tab: layers are folded into five groups (Base data / Disaster
+potential / Real-time monitoring / Warnings & forecasts / Preparedness resources,
+with group-heading badges showing enabled counts), filterable by keyword search;
+one-click scenario presets "Flood response" (flood potential + conservation village
+boundaries + water-level station alerts + rain gauges + radar echo + NCDR alerts),
+"Evacuation preparedness" (shelters + flood shelters + conservation village
+boundaries + disaster-relief resources), and "Turn all off"; legends for enabled
+layers are shown together above the Layers tab. Layers load only when checked
+(off by default):
+
+- **Village boundary layer**: 529 village boundaries; click to show district/village name, population, and households. `GET /api/villages.geojson` (coordinates simplified to about 15 m, about 0.46 MB)
+- **Shelter layer**: 405 natural-disaster shelter markers; click to show name, address, capacity (indoor/outdoor), and applicable disasters. `GET /api/shelters.geojson` (about 0.14 MB, data file included in the repo). Source: Taoyuan City Government "2026 Taoyuan City Natural Disaster Shelter List" (Social Affairs Bureau, lat/lon and capacity fields), converted to `data/taoyuan_shelters_115.geojson`
+- **Flood shelter layer (Appendix 8)**: checking "Flood shelters (Appendix 8, 295 sites)" shows the 295 sites in the conservation plan Appendix 8 "Flood Shelter Location Table" (original 303 rows deduplicated by 8 Zhongli park/green-space rows; 12 districts, Fuxing District not included; Zhongli 97, Taoyuan 72, Daxi 23, Pingzhen/Longtan 22 each, Luzhu 17, Bade 9, Yangmei/Guishan 8 each, Guanyin/Xinwu 7 each, Dayuan 3), with magenta diamond markers distinguished from the orange shelter dots; click to show name, district/village, address, capacity (including outdoor/designated-opening notes), plan page, whether it is also on the Social Affairs Bureau list, and location method and precision. Difference from the Social Affairs Bureau shelter layer (405 citywide natural-disaster shelters): 178 Appendix 8 sites are also on the Social Affairs Bureau list (161 exact name matches + 15 approximate name matches + 2 same address, reusing their coordinates), and 117 are not on that list (mostly Zhongli parks/green spaces and district activity centers, located approximately by address/lane/intersection/street/village center/landmark, with the method and precision noted in the popup). 292/295 sites located (98.98%); 3 cannot be located (Jilin Park, Xinjie Creek Park, and Liuhe Children's Park in Zhongli District, whose addresses are parcel/landmark descriptions with no matching street name in the address data) and have null geometry, listed in the API top-level `unlocated` and not shown on the map. Capacity is null for 6 sites where the table is blank/"-". `GET /api/flood-shelters.geojson` (about 194 KB, data file included in the repo; rebuildable with `data/build_flood_shelters.py`; contact persons/phone numbers discarded during parsing and never stored)
+- **Flood potential map layer**: Water Resources Agency third-generation flood potential map (Water Resources spatial information service platform WMS tiles, no key required, published 2022/08/15). 10 quantitative rainfall scenarios selectable (6-hour 150/250/350 mm, 12-hour 200/300/400 mm, 24-hour 200/350/500/650 mm; default 24-hour 350 mm), adjustable opacity, with a flood-depth legend (0.3-0.5 / 0.5-1.0 / 1.0-2.0 / 2.0-3.0 / >3.0 m). WMS: `https://maps.wra.gov.tw/arcgis/services/WMS/GIC_WMS/MapServer/WMSServer` (layer names such as `flood_350mm_24hr`). This is a scenario simulation result for disaster-preparedness reference only, not a real-time flood forecast; usage restrictions follow the Regulations on Disclosure of Flood Potential Data.
+- **Real-time alert area layer**: NCDR public alert platform public ATOM feed (`https://alerts.ncdr.nat.gov.tw/RssAtomFeed.ashx`, no login) + CAP files. The server filters active alerts (feed looks back 7 days), excludes old alerts superseded by Update/Cancel via CAP references, keeps only Taoyuan-related rain/flood/typhoon alerts (strong wind, low temperature, landslides, earthquakes, road closures, reservoir releases, etc. are not shown), colors by severity (Extreme/Severe/Moderate/Minor), and clicking shows title, issuing agency, effective/expiry times, description, and link. `GET /api/alerts.geojson` (10-minute cache; response includes `updated_at`/`active_alerts`/`message`). Most CAP alerts have only township geocodes without polygons; in that case the district's village boundaries form a MultiPolygon (`geometry_source: district-villages`); alerts with polygon/circle use the original area.
+- **Radar echo layer**: CWA integrated radar echo transparent layer O-A0058-005 (larger extent, no key required, updated about every 10 minutes). Official extent longitude 115.00–126.50, latitude 17.75–29.25, 3600×3600 equirectangular linear grid (measured grid spacing 313 px = 1°, vertical lines 118–125°E and horizontal lines 21–27°N match). Leaflet imageOverlay stretches in Web Mercator, so direct overlay has about 0.12° latitude error; the server therefore reprojects row by row to Mercator at `GET /api/radar.png` (5-minute cache), with front-end bounds [[17.75,115],[29.25,126.5]] and corrected row error ≤2 px (about 0.006°). Opacity adjustable.
+- **Township rain probability layer**: CWA township weather forecast, Taoyuan's 13 districts colored (blue scale 0-100%), selectable period. Switch between next-3-days 3-hourly rain probability (F-D0047-005, 32 periods) and next-1-week 12-hourly rain probability (F-D0047-007, 15 periods); click to show that district's rain probability for the period. `GET /api/pop.geojson?range=3d|week` (30-minute cache; response includes a `periods` table, each district's `properties.pop` is the probability array per period). Note: CWA has no public QPF rainfall grid (F-B0046 only has 001 next-1-hour); township forecasts give rain probability only, no rainfall mm.
+- **Weather warning layer**: mainly CWA weather warnings W-C0033-002 (full warning text + affected areas, filtered to Taoyuan City), supplemented by W-C0033-001 (county/city warning list); only typhoon/rain warnings shown (strong wind, low temperature, etc. not shown), colored by phenomenon (heavy rain red / rain orange / typhoon dark red); click to show effective/expiry times and full warning text. `GET /api/cwa-warnings.geojson` (30-minute cache; response includes `message`). Warnings are issued by county/city, so the area shown is the whole city, not township-level.
+- **Disaster-relief resource site layer**: after checking "Disaster-relief resource sites", load by category sub-checkboxes (all selected by default), with different colored markers; click to show name, address, and phone (if any): fire stations 50 (red, Taoyuan Open Data Platform Fire Department station locations 2022-09-15 + directory phone numbers), police agencies 94 (blue, National Police Agency police station address/phone/lat-lon data 2026-12-24, TWD97 converted to WGS84), hospitals/health centers 34 (green, Department of Public Health medical institution list 2026-09-18 filtered to medical centers/regional/district hospitals/health centers; original data had no coordinates, located by matching Taoyuan address points, 34/36), social welfare facilities 606 (purple, Ministry of Health and Welfare social welfare facility dataset 165355, 2026-03-10, with lat/lon, filtered to Taoyuan City and deduplicated), sluice gates 30 (cyan, Water Resources Bureau managed sluice gate information 2025-05-29, with lat/lon). `GET /api/resources.geojson?category=fire|police|hospital|welfare|gate` (omit category for all 814 records with `counts`; data file `data/taoyuan_resources.geojson` about 224 KB included in the repo; see `data/README.md` for source details). Note: the Water Resources Bureau "pump" dataset has only names/quantities without locations and is not included; fire station data is the 2022 edition, so newly established stations may not be included.
+
+- **Flood conservation plan layers and search**: enter district/village/shelter/hotspot keywords in "Flood conservation plan keyword search" on the right of the map page to list matching items instantly (`GET /api/conservation/search?q=`); click to locate on the map with details. Layer checkboxes: conservation-area village boundaries (124 conservation records in Table 2-1, aggregated by village and colored by protected households/population, five classes ≤5/≤20/≤50/≤100/>100 people; click to show protected households/population and shelters), flood hotspots (Appendix 3, 155 sites), major flooding areas in the past 3 years (Appendix 2, 69 sites), pre-positioned mobile pump sites (Table 3-1, 14 sites, pre-positioning location and size/quantity only). Points are located by shelter/facility coordinates, address matching, intersection approximation, street midpoint, or village-boundary center (method noted in the popup); unlocatable items appear in search only with a note. `GET /api/conservation/layers.geojson?layer=villages|hotspots|flood|pumps|water-stations`. Source: Taoyuan City Government "Taoyuan City Flood-Prone Area Conservation Plan", April 2026 edition (link under Data sources); personal data (village chief names/contact phone numbers/custodian phone numbers) was not extracted or shown.
+- **Evacuation map search and download (Appendix 7)**: enter district/village (e.g. Dayuan, Houcuo Village) in "Evacuation map search" below the search card to list matching images instantly; click to preview and download PNG. Appendix 7 of the plan includes township-level evacuation maps for 12 districts (Fuxing District not included) and village overview maps for 12 villages (one per district: Dazhi Village / Houcuo Village / Kanjin Tribe / Xingping Village / Beishi Village / Dalin Village / Houhu Village / Shuimei Village / Fengshu Village / Xinzhuang Village / Shanghua Village / Guanyin Village), 24 maps total, extracted at 200 dpi including titles. `GET /api/evac-maps?q=` for the list, `GET /api/evac-maps/{id}.png?download=1` to download; images are stored in `data/evac-maps/`, not in the repo; rerun `data/build_conservation.py` to re-extract.
+- **Water-level stations and alert levels layer (Appendix 11)**: checking "Water-level stations & alert levels" shows 111 stations (Water Resources Bureau flood-response water-level stations, coordinates are the LON/LAT in the table, 100% located); click to show station name/river system/location/Level 1 and Level 2 alert water levels (m). `GET /api/water-stations.geojson` (or layers.geojson?layer=water-stations). Note: alert water levels are the plan's table values, not real-time levels; some stations have a blank river-system field in the original table. Checking it also loads the alert assessment (below); stations above Level 1 are highlighted red and above Level 2 orange, and the popup shows the IoW real-time level and assessment result.
+- **Water-level alert assessment**: `GET /api/water-alerts` compares IoW river/drainage real-time levels against Appendix 11 Level 1/2 alert levels. Matching method: normalized station names (spaces and trailing "station" removed) exact match first, then coordinate distance ≤100 m; each IoW station matches only one station (measured 2026-12-24: 67/111 stations matched, 65 by name, 2 by coordinates). **Datum limitation (important)**: Appendix 11 alert values are mostly absolute elevations (8–241 m), while detention pond/drainage stations use a depth scale (≤4.62 m); IoW city-government station real-time values are mostly relative depths (0–2 m), while Irrigation Agency pond stations use absolute elevations. Comparing inconsistent scales directly would never exceed limits and create false safety, so only stations with alert value ≤5 m (depth scale) or IoW value >5 m (absolute-elevation type) are assessed (16 stations assessable in measurement); the rest are marked `incomparable`, cannot be assessed (51 stations; this does not mean safe), and 44 stations are unmatched. Above-alert stations (real-time value ≥ Level 1/2) are listed in `alerts` (station name/real-time level/alert value/exceedance/time/coordinates) with surrounding impact estimates: protected households/population of its village (Table 2-1 aggregated by village) + population within a 1 km radius (villages with ≥20% intersection counted in full)/address points. Readings older than 2 hours are marked `stale`. The map page queries on load and shows a red header alert banner only when a station is above alert level (listing station names and exceedances; click to locate and open the water-level station layer); nothing is shown when none is above. The assessment supports judgment; formal alert issuance follows Water Resources Bureau announcements.
+- **Rain gauge real-time rainfall layer**: checking "Rain gauge real-time rainfall (CWA)" in the layers (Real-time monitoring group) loads CWA automatic rain gauges O-A0002-001, 47 stations in Taoyuan City, colored by 1-hour accumulated rainfall class (0/≤10/≤20/≤40/≤60/>60 mm, gray for no data); click to show station name/district and 10-min/1/3/6/12/24-hour accumulated rainfall and observation time; the centralized legend updates in sync. `GET /api/rain-stations.geojson`, server cache 10 minutes, stale cache returned on fetch failure; negative values (no data) become null. Requires the `CWA_AUTH_CODE` environment variable.
+- **Water Resources Agency IoW real-time sensor layers**: checking "River/drainage water-level stations, real-time (WRA IoW)", "Gate opening/water level, real-time (WRA IoW)", and "Groundwater stations (WRA IoW)" loads real-time readings from the Water Resources Agency Water Resources IoT (iot.wra.gov.tw) hydrology open data API v2; click to show station name/district/river system/reading and time/managing agency; readings older than 1 hour are shown gray. `GET /api/iow/river.geojson` (river/drainage water-level stations, about 128 in Taoyuan), `GET /api/iow/watergate.geojson` (gates, about 5 stations, opening % and inner/outer water levels), `GET /api/iow/groundwater.geojson` (groundwater, about 43 stations), server cache 10 minutes. Note (measured 2026-12-24): urban flood sensor and catchment rainfall endpoints return 401 and require IoW member verification, to be integrated after applying; there are no Taoyuan stations for levee structural safety/scour depth/dust; the 2D flooding layer data stops at 2023-08 and covers central Taiwan, so it is not shown; the Civil IoT STA cannot connect (service ended) and is not integrated.
+
+## Memory allocator
+
+The global allocator is [mimalloc](https://github.com/microsoft/mimalloc) (feature
+`mimalloc`, enabled by default); build with
+`cargo build --release --no-default-features` to return to the system allocator. For
+small services, setting `MIMALLOC_ARENA_EAGER_COMMIT=0` is recommended to lower idle RSS.
