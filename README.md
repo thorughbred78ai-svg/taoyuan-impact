@@ -1,3 +1,19 @@
+# Taoyuan Impact — Who is affected when water rises?
+
+> **Pain point:** Responders need affected addresses and population, not just rainfall. This map-based tool combines address points, village population, shelters and CWA rain forecasts.
+
+[English](#english) | [繁體中文](#zh-tw)
+
+**One-line install:** `git clone https://github.com/thorughbred78ai-svg/taoyuan-impact && cd taoyuan-impact && cargo run --release → http://127.0.0.1:8888`
+
+![screenshot](docs/screenshot.png)
+
+**Ecosystem:** [Taiwan GIS AI](https://github.com/thorughbred78ai-svg/taiwan-gis-ai) · [Gov Data MCP](https://github.com/thorughbred78ai-svg/taiwan-gov-data-mcp) · [Showcase](https://thorughbred78ai-svg.github.io/)
+
+---
+
+<a id="zh-tw"></a>
+
 # 桃園災害影響評估（taoyuan-impact）
 
 [繁體中文](#繁體中文) | [English](#english)
