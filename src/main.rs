@@ -1623,7 +1623,11 @@ async fn main() {
         .route("/api/rain-stations.geojson", get(rain_stations_geojson))
         .route("/api/water-alerts", get(water_alerts))
         .with_state(app);
-    let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await.expect("bind");
-    eprintln!("taoyuan-impact listening 127.0.0.1:{port}");
-    axum::serve(listener, router).await.expect("serve");
+    let addr = std::env::var("BIND_ADDR").unwrap_or_else(|_| format!("127.0.0.1:{port}"));
+    let listener = match tokio::net::TcpListener::bind(&addr).await {
+        Ok(v) => v,
+        Err(e) => { eprintln!("error: cannot bind {addr}: {e} (address already in use or invalid; set PORT or BIND_ADDR to a free address)"); std::process::exit(1); }
+    };
+    eprintln!("taoyuan-impact listening {}", listener.local_addr().map(|a| a.to_string()).unwrap_or_default());
+    if let Err(e) = axum::serve(listener, router).await { eprintln!("error: server failed: {e}"); std::process::exit(1); }
 }
