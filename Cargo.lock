@@ -578,7 +578,7 @@ checksum = "38e2e59f9899319b8392d162b49e5c1aa92bea310f46378de43eba6e47f5aebb"
 
 [[package]]
 name = "taoyuan-impact"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "axum",
  "image",

@@ -54,6 +54,7 @@ curl -L https://github.com/thorughbred78ai-svg/taoyuan-impact/releases/download/
 - 地圖頁（MapLibre GL JS）：多邊形/矩形/圓形框選自動計算面積、門牌數、估計人口；
   桃園 13 區快速定位；人口重疊門檻（overlap_ratio）滑桿即時重算
 - 未來1小時降雨影響：門檻 10/20/30/50mm 可選，預報格點上圖並自動計算影響範圍
+- 即時影像連結：「圖層」頁籤新增即時影像連結卡，連至 tw.live 桃園市水利署防災即時影像（河川/水門/滯洪池 https://tw.live/wra/taoyuan/）、水利署防災即時影像全國入口（https://tw.live/wra/）、桃園市即時影像監視器（https://tw.live/city/taoyuancity/）與即時影像監視器全國入口（https://tw.live/），皆於新分頁開啟並標示來源；本站僅提供連結入口，不內嵌串流、不標示攝影機座標，影像來源與畫面以 tw.live 及其彙整之機關來源為準
 - 水災保全計畫查詢：桃園市水災危險潛勢地區保全計畫（115年4月版）關鍵字快速查詢
   （區/里/避難處所/防汛熱點/重大淹水地區/抽水機預佈），點選地圖定位；
   保全里界依保全人數著色、防汛熱點/淹水地區/抽水機預佈點位圖層；
@@ -134,6 +135,7 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
   附錄7 疏散避難圖擷取 PNG 存 `data/evac-maps/`（約 23MB，不入 repo，
   重跑建置腳本即重新擷取）；附錄11 水位站座標為表內 LON/LAT。
   里長姓名、聯絡電話、抽水機保管人與電話等個人資料於解析時直接丟棄，未存入資料檔
+- 即時影像：tw.live（https://tw.live/）彙整之水利署防災即時影像（https://tw.live/wra/，桃園頁 https://tw.live/wra/taoyuan/）與即時影像監視器（桃園市頁 https://tw.live/city/taoyuancity/）；本站僅連結入口，未取得串流或攝影機座標
 - 資料檔取得與放置方式見 `data/README.md`
 
 ## 精度限制
@@ -360,6 +362,7 @@ Dayuan, Guanyin); API responses and stored data are unchanged.
 
 - Map page (MapLibre GL JS): polygon/rectangle/circle drawing automatically calculates area, address points, and estimated population; quick locate for the 13 districts of Taoyuan; population overlap-ratio slider recalculates instantly
 - Next-1-hour rainfall impact: thresholds 10/20/30/50 mm selectable; forecast grid cells are plotted and the impact area calculated automatically
+- Live camera links: the Layers tab adds a live-camera link card to the tw.live Taoyuan WRA flood-prevention live cameras (rivers / water gates / detention ponds, https://tw.live/wra/taoyuan/), the nationwide WRA flood-prevention live cameras (https://tw.live/wra/), Taoyuan City live cameras (https://tw.live/city/taoyuancity/), and the nationwide live cameras entry (https://tw.live/); all open in a new tab with the source labeled. This site only provides link entries; it does not embed streams or mark camera coordinates, and imagery and sources are as shown on tw.live and the agencies it aggregates
 - Flood conservation plan search: keyword quick search of the Taoyuan City Flood-Prone Area Conservation Plan (April 2026 edition) (district/village/shelter/flood hotspot/major flooding area/pre-positioned pumps), click to locate on the map; conservation village boundaries colored by protected population, flood hotspot/flooding area/pre-positioned pump point layers; Appendix 7 evacuation maps searchable/previewable/downloadable as PNG (12 districts + 12 village overview maps, 24 total); Appendix 8 flood shelters as an independent layer (295 sites, 292 located); Appendix 11 water-level stations and alert levels layer (111 stations, Level 1/2 alert water levels)
 - Loads about 1.11 million Taoyuan address points at startup (TWD97→WGS84 inverse conversion implemented in-house) + population for 529 villages, with a grid spatial index and about 22 MB resident memory (2026-12-25 optimization: address points compressed as i32 fixed-point ×1e7 and sorted by cell with range indexes, streaming CSV line-by-line reads, typed village GeoJSON parsing, 2 tokio workers, malloc_trim after startup and every 10 minutes plus expired-cache cleanup; RSS went from about 74 MB with a 158 MB startup peak to about 22 MB with a peak of about 21 MB, with identical calculation results), replacing the original three Docker containers (Dash/FastAPI/PostGIS, about 223 MiB)
 
@@ -420,6 +423,7 @@ Environment variables:
 - Rainfall forecast: CWA F-B0046-001 next-1-hour radar quantitative precipitation forecast grid
 - Radar echo: CWA O-A0058-005 integrated radar echo transparent layer (no key required); township rain probability F-D0047-005/007; weather warnings W-C0033-001/002 (authorization code required, injected via environment variable)
 - Conservation plan: Taoyuan City Government "Taoyuan City Flood-Prone Area Conservation Plan" (April 2026 edition, Water Resources Agency disaster-prevention information service https://fhy.wra.gov.tw/disaster/Uploads/Download/%E6%B0%B4%E7%81%BD%E4%BF%9D%E5%85%A8%E8%A8%88%E7%95%AB/%E6%A1%83%E5%9C%92%E5%B8%82%E6%B0%B4%E7%81%BD%E4%BF%9D%E5%85%A8%E8%A8%88%E7%95%AB.pdf); Tables 2-1/3-1 and Appendices 2/3/7/11 structured-extracted into `data/taoyuan_conservation.json` (rebuildable with `data/build_conservation.py`; the original PDF is not in the repo); Appendix 8 flood shelters extracted into `data/taoyuan_flood_shelters.geojson` (rebuildable with `data/build_flood_shelters.py`; contact persons/phone numbers discarded during parsing). Appendix 7 evacuation map PNGs are extracted to `data/evac-maps/` (about 23 MB, not in the repo; rerun the build script to re-extract); Appendix 11 water-level station coordinates are the LON/LAT in the table. Personal data such as village chief names, contact phone numbers, and pump custodians and their phone numbers were discarded during parsing and never stored in data files
+- Live cameras: WRA flood-prevention live cameras aggregated by tw.live (https://tw.live/, https://tw.live/wra/, Taoyuan page https://tw.live/wra/taoyuan/) and live cameras (Taoyuan City page https://tw.live/city/taoyuancity/); this site only links to them and obtains no streams or camera coordinates
 - See `data/README.md` for how to obtain and place the data files
 
 ## Precision limitations
