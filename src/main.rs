@@ -1,4 +1,4 @@
-// 桃園災害影響評估 Rust 服務：axum API + 靜態 Leaflet 頁，取代 Docker 三容器。
+// 桃園災害影響評估 Rust 服務：axum API + 靜態 MapLibre GL JS 頁，取代 Docker 三容器。
 // 門牌點/村里多邊形啟動時載入記憶體；人口 overlap 語意與舊 PostGIS 版相同：
 // 村里與查詢範圍交集面積比 >= overlap_ratio 時，整里人口計入。
 // 交集面積：查詢多邊形耳切三角化後，以凸三角形逐一 Sutherland–Hodgman 裁剪村里環，面積加總（精確，非柵格近似）。
@@ -924,7 +924,7 @@ async fn cwa_warnings_geojson(State(app): State<Arc<App>>) -> impl IntoResponse 
 // ===== 雷達回波（CWA O-A0058-005 較大範圍透明圖層）=====
 // 官方範圍：經度 115.00–126.50、緯度 17.75–29.25，3600x3600 等經緯度線性格網
 // （格線實測間距 313px=1°，直線 118–125°E、橫線 21–27°N 吻合）。
-// Leaflet imageOverlay 以 Web Mercator 拉伸，直接疊加緯度誤差約 0.12°，
+// MapLibre GL JS imageOverlay 以 Web Mercator 拉伸，直接疊加緯度誤差約 0.12°，
 // 故服務端逐列重投影至 Mercator 後再提供，前端 bounds 不變。
 const RADAR_URL: &str = "https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Observation/O-A0058-005.png";
 const RADAR_LAT: (f64, f64) = (17.75, 29.25); // (南, 北)
