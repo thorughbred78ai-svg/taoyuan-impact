@@ -175,6 +175,7 @@ struct App {
     iow_cache: Mutex<HashMap<String, (Instant, String)>>, // IoW 圖層快取（kind -> body，10 分鐘）
     rain_cache: Mutex<Option<(Instant, String)>>, // CWA 雨量站 GeoJSON 快取 10 分鐘
     water_alerts_cache: Mutex<Option<(Instant, String)>>, // 水位警戒判讀快取 10 分鐘
+    ogc: Vec<OgcCollection>, // OGC 靜態 collections（v0.4.0，啟動時建置）
 }
 
 // Douglas-Peucker 簡化（容差單位：度），供里界圖層控制檔案大小
@@ -405,7 +406,10 @@ fn load_app() -> App {
     eprintln!("loaded {} address points, {} villages, {} shelters, {} flood shelters, {} resources, conservation {}",
               points.len(), villages.len(), shelters, flood_shelters, resources.len(), cons_counts);
     let evac_maps_dir = format!("{data_dir}/evac-maps");
-    App { points, grid, villages, villages_geojson, shelters_geojson, shelters, flood_shelters_geojson, flood_shelters, resources, conservation, conservation_layers, evac_maps_dir, alerts_cache: Mutex::new(None), pop_cache: Mutex::new(None), warn_cache: Mutex::new(None), radar_cache: Mutex::new(None), iow_cache: Mutex::new(HashMap::new()), rain_cache: Mutex::new(None), water_alerts_cache: Mutex::new(None) }
+    let ogc = build_ogc_collections(&villages_geojson, &shelters_geojson,
+        &flood_shelters_geojson, &resources, &conservation_layers);
+    eprintln!("ogc collections: {}", ogc.iter().map(|c| format!("{}={}", c.id, c.features.len())).collect::<Vec<_>>().join(" "));
+    App { points, grid, villages, villages_geojson, shelters_geojson, shelters, flood_shelters_geojson, flood_shelters, resources, conservation, conservation_layers, evac_maps_dir, ogc, alerts_cache: Mutex::new(None), pop_cache: Mutex::new(None), warn_cache: Mutex::new(None), radar_cache: Mutex::new(None), iow_cache: Mutex::new(HashMap::new()), rain_cache: Mutex::new(None), water_alerts_cache: Mutex::new(None) }
 }
 
 #[derive(Deserialize)]
@@ -1549,6 +1553,603 @@ async fn water_alerts(State(app): State<Arc<App>>) -> impl IntoResponse {
     }
 }
 
+
+// ===== v0.4.0 OGC API - Features / WFS 2.0 / WMS 1.3 =====
+// 靜態 collections（啟動時由既有圖層資料建置，與 /api/*.geojson 同源）：
+// villages 529（里界簡化約15m）/ shelters 405 / flood-shelters 295
+// （3 處無法定位 geometry=null，bbox/WMS 排除）/ resources 814 /
+// conservation-villages 123 / conservation-hotspots 148（計畫155，僅已定位）/
+// flood-history 66（計畫69，僅已定位）/ pumps 11（計畫14，僅已定位）/
+// water-stations 111。資料檔缺失時 collection 為空集合並標示無法判讀，
+// 空集合不代表安全/無避難所。feature id 為 f{index}（靜態快照內穩定）。
+// Static collections built at startup from the same layers as
+// /api/*.geojson; unlocated items keep null geometry and are excluded
+// from bbox/WMS. An empty collection means cannot judge, never safe.
+type Value = serde_json::Value;
+use axum::response::Response;
+
+struct OgcCollection {
+    id: &'static str,
+    title_zh: &'static str,
+    title_en: &'static str,
+    description: &'static str,
+    features: Vec<Value>,
+}
+fn ogc_features_from_geojson(text: &str) -> Vec<Value> {
+    serde_json::from_str::<Value>(text).ok()
+        .and_then(|d| d.get("features").and_then(|v| v.as_array()).cloned())
+        .unwrap_or_default()
+}
+fn build_ogc_collections(villages_geojson: &str, shelters_geojson: &str,
+    flood_shelters_geojson: &str, resources: &[Value],
+    conservation_layers: &HashMap<String, String>) -> Vec<OgcCollection> {
+    let cons = |key: &str| conservation_layers.get(key)
+        .map(|s| ogc_features_from_geojson(s)).unwrap_or_default();
+    vec![
+        OgcCollection { id: "villages", title_zh: "村里界與人口", title_en: "Village boundaries and population",
+            description: "桃園市529村里界（座標簡化約15m）與村里級人口/戶數。Taoyuan 529 village boundaries (simplified ~15 m) with village-level population/households.",
+            features: ogc_features_from_geojson(villages_geojson) },
+        OgcCollection { id: "shelters", title_zh: "避難收容處所", title_en: "Natural-disaster shelters",
+            description: "桃園市天然災害避難收容處所405處（社會局名單）。405 Taoyuan natural-disaster shelters (Social Affairs Bureau list).",
+            features: ogc_features_from_geojson(shelters_geojson) },
+        OgcCollection { id: "flood-shelters", title_zh: "水災避難據點（保全計畫附錄8）", title_en: "Flood shelters (conservation plan Appendix 8)",
+            description: "水災避難據點295處，292處已定位、3處無法定位（geometry=null，bbox/WMS排除，不代表不存在）。295 flood shelters; 3 unlocated keep null geometry and are excluded from bbox/WMS, which never means they do not exist.",
+            features: ogc_features_from_geojson(flood_shelters_geojson) },
+        OgcCollection { id: "resources", title_zh: "救災資源點位", title_en: "Disaster-relief resource sites",
+            description: "救災資源814筆（消防/警察/醫院/社福/水門，category欄位區分）。814 disaster-relief resource sites (fire/police/hospital/welfare/gate in the category property).",
+            features: resources.to_vec() },
+        OgcCollection { id: "conservation-villages", title_zh: "水災保全里界", title_en: "Flood conservation village boundaries",
+            description: "保全計畫124筆保全地區依里聚合123里（保全戶數/人數）。124 conservation records aggregated into 123 villages (protected households/people).",
+            features: cons("villages") },
+        OgcCollection { id: "conservation-hotspots", title_zh: "防汛熱點（附錄3）", title_en: "Flood hotspots (Appendix 3)",
+            description: "防汛熱點計畫155處，本集合僅已定位148處；未定位者見保全計畫查詢。155 plan hotspots, 148 located here; unlocated ones remain in conservation search only.",
+            features: cons("hotspots") },
+        OgcCollection { id: "flood-history", title_zh: "重大淹水地區（附錄2）", title_en: "Major flooding areas (Appendix 2)",
+            description: "近3年重大淹水地區計畫69處，本集合僅已定位66處。69 major flooding areas, 66 located here.",
+            features: cons("flood") },
+        OgcCollection { id: "pumps", title_zh: "抽水機預佈地點", title_en: "Pre-positioned mobile pump sites",
+            description: "抽水機預佈計畫14處，本集合僅已定位11處。14 pre-positioned pump sites, 11 located here.",
+            features: cons("pumps") },
+        OgcCollection { id: "water-stations", title_zh: "水位站及警戒水位（附錄11）", title_en: "Water-level stations and alert levels (Appendix 11)",
+            description: "水位站111站與一/二級警戒水位（計畫表值，非即時水位）。111 water-level stations with Level 1/2 alert levels (plan table values, not real-time levels).",
+            features: cons("water-stations") },
+    ]
+}
+fn xml_escape(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+        .replace('"', "&quot;").replace('\'', "&apos;")
+}
+fn parse_bbox_raw(s: &str) -> Option<(f64, f64, f64, f64)> {
+    let v: Vec<f64> = s.split(',').map(|x| x.trim().parse::<f64>()).collect::<Result<_, _>>().ok()?;
+    if v.len() >= 4 && v.iter().all(|x| x.is_finite()) && v[0] < v[2] && v[1] < v[3] {
+        Some((v[0], v[1], v[2], v[3]))
+    } else { None }
+}
+fn parse_bbox(s: &str) -> Option<(f64, f64, f64, f64)> {
+    // lon,lat order (OGC / CRS:84)
+    let bb = parse_bbox_raw(s)?;
+    if bb.0 >= -180.0 && bb.2 <= 180.0 && bb.1 >= -90.0 && bb.3 <= 90.0 { Some(bb) } else { None }
+}
+fn geom_bbox(geom: &Value) -> Option<[f64; 4]> {
+    fn walk(v: &Value, bb: &mut [f64; 4], found: &mut bool) {
+        if let Some(a) = v.as_array() {
+            if a.len() >= 2 && a[0].is_number() && a[1].is_number() {
+                let (x, y) = (a[0].as_f64().unwrap(), a[1].as_f64().unwrap());
+                if x.is_finite() && y.is_finite() && x.abs() <= 180.0 && y.abs() <= 90.0 {
+                    bb[0] = bb[0].min(x); bb[1] = bb[1].min(y);
+                    bb[2] = bb[2].max(x); bb[3] = bb[3].max(y); *found = true;
+                }
+            } else { for c in a { walk(c, bb, found); } }
+        }
+    }
+    let mut bb = [f64::MAX, f64::MAX, f64::MIN, f64::MIN];
+    let mut found = false;
+    if let Some(c) = geom.get("coordinates") { walk(c, &mut bb, &mut found); }
+    if let Some(gs) = geom.get("geometries").and_then(|v| v.as_array()) {
+        for g in gs { if let Some(b) = geom_bbox(g) {
+            bb[0] = bb[0].min(b[0]); bb[1] = bb[1].min(b[1]);
+            bb[2] = bb[2].max(b[2]); bb[3] = bb[3].max(b[3]); found = true;
+        } }
+    }
+    if found { Some(bb) } else { None }
+}
+fn collection_extent(c: &OgcCollection) -> Option<[f64; 4]> {
+    let mut out: Option<[f64; 4]> = None;
+    for f in &c.features {
+        if let Some(b) = f.get("geometry").and_then(geom_bbox) {
+            out = Some(match out { None => b, Some(o) =>
+                [o[0].min(b[0]), o[1].min(b[1]), o[2].max(b[2]), o[3].max(b[3])] });
+        }
+    }
+    out
+}
+fn bbox_intersects(f: &Value, bb: (f64, f64, f64, f64)) -> bool {
+    match f.get("geometry").and_then(geom_bbox) {
+        Some(b) => b[0] <= bb.2 && b[2] >= bb.0 && b[1] <= bb.3 && b[3] >= bb.1,
+        None => false, // no geometry: cannot judge position, excluded by bbox
+    }
+}
+/// Keep the original index as the feature id (f{index}) so ids stay
+/// stable under bbox/q filtering within the static snapshot.
+fn assign_feature(f: &Value, idx: usize, collection: Option<&str>) -> Value {
+    let mut out = f.clone();
+    if let Some(o) = out.as_object_mut() {
+        o.insert("type".into(), serde_json::json!("Feature"));
+        o.insert("id".into(), serde_json::json!(format!("f{idx}")));
+        if !o.get("geometry").map(|g| g.is_object()).unwrap_or(false) {
+            o.insert("geometry".into(), Value::Null);
+        }
+        if !o.get("properties").map(|p| p.is_object()).unwrap_or(false) {
+            o.insert("properties".into(), serde_json::json!({}));
+        }
+        if let Some(c) = collection {
+            if let Some(p) = o.get_mut("properties").and_then(|p| p.as_object_mut()) {
+                p.entry("_collection".to_string()).or_insert_with(|| serde_json::json!(c));
+            }
+        }
+    }
+    out
+}
+fn filter_features(c: &OgcCollection, bbox: Option<(f64, f64, f64, f64)>, q: Option<&str>) -> Vec<(usize, Value)> {
+    let ql = q.map(|s| s.trim().to_lowercase()).filter(|s| !s.is_empty());
+    c.features.iter().cloned().enumerate()
+        .filter(|(_, f)| bbox.map(|bb| bbox_intersects(f, bb)).unwrap_or(true))
+        .filter(|(_, f)| match &ql {
+            None => true,
+            Some(needle) => f.get("properties").map(|p| p.to_string().to_lowercase().contains(needle)).unwrap_or(false),
+        }).collect()
+}
+fn ogc_collection_json(c: &OgcCollection) -> Value {
+    let mut col = serde_json::json!({"id": c.id,
+        "title": format!("{} / {}", c.title_en, c.title_zh), "itemType": "feature",
+        "description": format!("{} Empty means cannot judge (無法判讀), never safe.", c.description),
+        "crs": ["http://www.opengis.net/def/crs/OGC/1.3/CRS84"],
+        "numberMatched": c.features.len(),
+        "links": [{"href": format!("/ogc/collections/{}/items", c.id), "rel": "items",
+                   "type": "application/geo+json", "title": "Features"},
+                  {"href": format!("/ogc/collections/{}", c.id), "rel": "self", "type": "application/json"}]});
+    if let Some(b) = collection_extent(c) {
+        col["extent"] = serde_json::json!({"spatial": {"bbox": [b],
+            "crs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84"}});
+    }
+    col
+}
+fn ogc_error(status: StatusCode, code: &str, description: &str) -> Response {
+    (status, Json(serde_json::json!({"code": code, "description": description, "judgeable": false}))).into_response()
+}
+fn find_collection<'a>(app: &'a App, id: &str) -> Option<&'a OgcCollection> {
+    app.ogc.iter().find(|c| c.id == id)
+}
+#[derive(Deserialize)]
+struct OgcQ { limit: Option<usize>, offset: Option<usize>, bbox: Option<String>, q: Option<String> }
+async fn ogc_landing(State(app): State<Arc<App>>) -> Json<Value> {
+    let total: usize = app.ogc.iter().map(|c| c.features.len()).sum();
+    Json(serde_json::json!({"title": "Taoyuan Impact OGC API - Features",
+        "description": format!("{} static Taoyuan disaster-preparedness collections ({} features): villages/shelters/flood-shelters/resources/conservation layers. Unlocated items keep null geometry; an empty result means cannot judge (無法判讀), never safe.", app.ogc.len(), total),
+        "links": [
+            {"href": "/ogc", "rel": "self", "type": "application/json"},
+            {"href": "/ogc/conformance", "rel": "conformance", "type": "application/json"},
+            {"href": "/ogc/collections", "rel": "data", "type": "application/json"},
+            {"href": "/wfs?service=WFS&version=2.0.0&request=GetCapabilities", "rel": "wfs", "type": "application/xml"},
+            {"href": "/wms?service=WMS&version=1.3.0&request=GetCapabilities", "rel": "wms", "type": "application/xml"}]}))
+}
+async fn ogc_conformance() -> Json<Value> {
+    Json(serde_json::json!({"conformsTo": [
+        "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/core",
+        "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/oas30",
+        "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/geojson"]}))
+}
+async fn ogc_collections(State(app): State<Arc<App>>) -> Json<Value> {
+    Json(serde_json::json!({"collections": app.ogc.iter().map(ogc_collection_json).collect::<Vec<_>>(),
+        "links": [{"href": "/ogc/collections", "rel": "self", "type": "application/json"}]}))
+}
+async fn ogc_collection(State(app): State<Arc<App>>, Path(id): Path<String>) -> Response {
+    match find_collection(&app, &id) {
+        Some(c) => Json(ogc_collection_json(c)).into_response(),
+        None => ogc_error(StatusCode::NOT_FOUND, "NotFound", "unknown collection"),
+    }
+}
+async fn ogc_items(State(app): State<Arc<App>>, Path(id): Path<String>, Query(q): Query<OgcQ>) -> Response {
+    let bbox = match &q.bbox {
+        None => None,
+        Some(s) => match parse_bbox(s) {
+            Some(bb) => Some(bb),
+            None => return ogc_error(StatusCode::BAD_REQUEST, "InvalidParameterValue",
+                "bbox must be minLon,minLat,maxLon,maxLat with min<max"),
+        },
+    };
+    let Some(c) = find_collection(&app, &id) else {
+        return ogc_error(StatusCode::NOT_FOUND, "NotFound", "unknown collection");
+    };
+    let rows = filter_features(c, bbox, q.q.as_deref());
+    let matched = rows.len();
+    let limit = q.limit.unwrap_or(100).clamp(1, 1000);
+    let offset = q.offset.unwrap_or(0);
+    let page: Vec<Value> = rows.into_iter().skip(offset).take(limit)
+        .map(|(i, f)| assign_feature(&f, i, None)).collect();
+    let returned = page.len();
+    let mut links = vec![serde_json::json!({"href": format!("/ogc/collections/{id}/items?limit={limit}&offset={offset}"),
+        "rel": "self", "type": "application/geo+json"})];
+    if offset + returned < matched {
+        links.push(serde_json::json!({"href": format!("/ogc/collections/{id}/items?limit={limit}&offset={}", offset + returned),
+            "rel": "next", "type": "application/geo+json"}));
+    }
+    if offset > 0 {
+        links.push(serde_json::json!({"href": format!("/ogc/collections/{id}/items?limit={limit}&offset={}", offset.saturating_sub(limit)),
+            "rel": "prev", "type": "application/geo+json"}));
+    }
+    ([(header::CONTENT_TYPE, "application/geo+json")],
+     Json(serde_json::json!({"type": "FeatureCollection", "features": page,
+        "numberMatched": matched, "numberReturned": returned, "links": links}))).into_response()
+}
+async fn ogc_item(State(app): State<Arc<App>>, Path((id, fid)): Path<(String, String)>) -> Response {
+    let Some(c) = find_collection(&app, &id) else {
+        return ogc_error(StatusCode::NOT_FOUND, "NotFound", "unknown collection");
+    };
+    match c.features.iter().enumerate().find(|(i, _)| format!("f{i}") == fid) {
+        Some((i, f)) => ([(header::CONTENT_TYPE, "application/geo+json")],
+            Json(assign_feature(f, i, None))).into_response(),
+        None => ogc_error(StatusCode::NOT_FOUND, "NotFound", "unknown feature id in static snapshot"),
+    }
+}
+fn kv_lower(q: &HashMap<String, String>) -> HashMap<String, String> {
+    q.iter().map(|(k, v)| (k.to_lowercase(), v.clone())).collect()
+}
+fn xml_response(body: String) -> Response {
+    ([(header::CONTENT_TYPE, "application/xml; charset=utf-8")], body).into_response()
+}
+fn ows_exception(status: StatusCode, msg: &str) -> Response {
+    (status, [(header::CONTENT_TYPE, "application/xml; charset=utf-8")],
+     format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?><ows:ExceptionReport xmlns:ows=\"http://www.opengis.net/ows/1.1\" version=\"1.1.0\"><ows:Exception exceptionCode=\"InvalidParameterValue\"><ows:ExceptionText>{}</ows:ExceptionText></ows:Exception></ows:ExceptionReport>",
+        xml_escape(msg))).into_response()
+}
+/// WFS/WMS layer names: optional impact: prefix, then the collection id.
+fn parse_layer_names(raw: &str) -> Vec<String> {
+    raw.split(',').map(|t| t.trim().strip_prefix("impact:").unwrap_or(t.trim()).to_string())
+        .filter(|s| !s.is_empty()).collect()
+}
+fn gml_geometry(geom: &Value) -> String {
+    let pos = |c: &Value| -> Option<String> {
+        let a = c.as_array()?;
+        Some(format!("{} {}", a.first()?.as_f64()?, a.get(1)?.as_f64()?))
+    };
+    let pos_list = |c: &Value| -> String {
+        c.as_array().map(|a| a.iter().filter_map(pos).collect::<Vec<_>>().join(" ")).unwrap_or_default()
+    };
+    match geom.get("type").and_then(|v| v.as_str()).unwrap_or("") {
+        "Point" => geom.get("coordinates").and_then(pos)
+            .map(|p| format!("<impact:geometry><gml:Point srsName=\"urn:ogc:def:crs:OGC:1.3:CRS84\"><gml:pos>{p}</gml:pos></gml:Point></impact:geometry>"))
+            .unwrap_or_default(),
+        "LineString" => geom.get("coordinates")
+            .map(|c| format!("<impact:geometry><gml:LineString srsName=\"urn:ogc:def:crs:OGC:1.3:CRS84\"><gml:posList>{}</gml:posList></gml:LineString></impact:geometry>", pos_list(c)))
+            .unwrap_or_default(),
+        "Polygon" => geom.pointer("/coordinates/0")
+            .map(|c| format!("<impact:geometry><gml:Polygon srsName=\"urn:ogc:def:crs:OGC:1.3:CRS84\"><gml:exterior><gml:LinearRing><gml:posList>{}</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon></impact:geometry>", pos_list(c)))
+            .unwrap_or_default(),
+        _ if geom.is_object() => format!("<impact:geometry_json>{}</impact:geometry_json>", xml_escape(&geom.to_string())),
+        _ => String::new(),
+    }
+}
+fn gml_member(collection: &str, idx: usize, f: &Value) -> String {
+    let geom = f.get("geometry").map(gml_geometry).unwrap_or_default();
+    let mut props = String::new();
+    if let Some(p) = f.get("properties").and_then(|v| v.as_object()) {
+        for (k, v) in p.iter().take(50) {
+            let scalar = match v { Value::String(s) => Some(s.clone()),
+                Value::Number(n) => Some(n.to_string()), Value::Bool(b) => Some(b.to_string()), _ => None };
+            if let Some(s) = scalar {
+                let name: String = k.chars().map(|c| if c.is_ascii_alphanumeric() || c == '_' { c } else { '_' }).collect();
+                let name = if name.chars().next().map(|c| c.is_ascii_digit()).unwrap_or(true) { format!("p_{name}") } else { name };
+                props += &format!("<impact:{name}>{}</impact:{name}>", xml_escape(&s));
+            }
+        }
+    }
+    format!("<wfs:member><impact:feature gml:id=\"f{idx}\">{geom}<impact:collection>{}</impact:collection>{props}</impact:feature></wfs:member>",
+        xml_escape(collection))
+}
+async fn wfs(State(app): State<Arc<App>>, Query(raw): Query<HashMap<String, String>>) -> Response {
+    let q = kv_lower(&raw);
+    match q.get("request").map(|s| s.to_lowercase()).unwrap_or_default().as_str() {
+        "getcapabilities" => {
+            let types: String = app.ogc.iter().map(|c| {
+                let b = collection_extent(c).unwrap_or([121.0, 24.6, 121.5, 25.2]);
+                format!("<FeatureType><Name>impact:{}</Name><Title>{} / {}</Title><DefaultCRS>urn:ogc:def:crs:OGC:1.3:CRS84</DefaultCRS><WGS84BoundingBox><LowerCorner>{} {}</LowerCorner><UpperCorner>{} {}</UpperCorner></WGS84BoundingBox></FeatureType>",
+                    c.id, xml_escape(c.title_en), xml_escape(c.title_zh), b[0], b[1], b[2], b[3])
+            }).collect();
+            xml_response(format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?><WFS_Capabilities xmlns=\"http://www.opengis.net/wfs/2.0\" xmlns:ows=\"http://www.opengis.net/ows/1.1\" xmlns:impact=\"https://github.com/thorughbred78ai-svg/taoyuan-impact\" version=\"2.0.0\"><ows:ServiceIdentification><ows:Title>Taoyuan Impact WFS</ows:Title><ows:Abstract>Nine static Taoyuan disaster-preparedness collections. Unlocated items keep null geometry; an empty result means cannot judge, never safe. GetFeature requires typeNames (max 9 layers).</ows:Abstract></ows:ServiceIdentification><ows:OperationsMetadata><ows:Operation name=\"GetCapabilities\"/><ows:Operation name=\"DescribeFeatureType\"/><ows:Operation name=\"GetFeature\"/></ows:OperationsMetadata><FeatureTypeList>{types}</FeatureTypeList></WFS_Capabilities>"))
+        }
+        "describefeaturetype" => xml_response(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><xsd:schema xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:impact=\"https://github.com/thorughbred78ai-svg/taoyuan-impact\" targetNamespace=\"https://github.com/thorughbred78ai-svg/taoyuan-impact\" elementFormDefault=\"qualified\"><xsd:element name=\"feature\" type=\"impact:FeatureType\"/><xsd:complexType name=\"FeatureType\"><xsd:sequence><xsd:element name=\"geometry\" type=\"gml:GeometryPropertyType\" minOccurs=\"0\"/><xsd:element name=\"geometry_json\" type=\"xsd:string\" minOccurs=\"0\"/><xsd:element name=\"collection\" type=\"xsd:string\"/><xsd:any minOccurs=\"0\" maxOccurs=\"unbounded\" processContents=\"lax\"/></xsd:sequence></xsd:complexType></xsd:schema>".into()),
+        "getfeature" => {
+            let Some(raw_names) = q.get("typenames").or_else(|| q.get("typename")) else {
+                return ows_exception(StatusCode::BAD_REQUEST,
+                    "typeNames is required (e.g. impact:shelters)");
+            };
+            let names = parse_layer_names(raw_names);
+            if names.is_empty() || names.len() > 9 {
+                return ows_exception(StatusCode::BAD_REQUEST, "typeNames must name 1-9 layers");
+            }
+            let bbox = match q.get("bbox") {
+                None => None,
+                Some(s) => match parse_bbox(s) { Some(bb) => Some(bb),
+                    None => return ows_exception(StatusCode::BAD_REQUEST, "invalid bbox") },
+            };
+            let mut rows: Vec<(String, usize, Value)> = Vec::new();
+            for name in &names {
+                match find_collection(&app, name) {
+                    Some(c) => rows.extend(filter_features(c, bbox, q.get("q").map(|s| s.as_str()))
+                        .into_iter().map(|(i, f)| (name.clone(), i, f))),
+                    None => return ows_exception(StatusCode::BAD_REQUEST, &format!("unknown typeNames: {name}")),
+                }
+            }
+            let matched = rows.len();
+            let count = q.get("count").or_else(|| q.get("maxfeatures"))
+                .and_then(|s| s.parse::<usize>().ok()).unwrap_or(1000).clamp(1, 10000);
+            let start = q.get("startindex").and_then(|s| s.parse::<usize>().ok()).unwrap_or(0);
+            let page: Vec<(String, usize, Value)> = rows.into_iter().skip(start).take(count).collect();
+            let fmt = q.get("outputformat").map(|s| s.to_lowercase()).unwrap_or_default();
+            if fmt.contains("json") {
+                let feats: Vec<Value> = page.iter().map(|(c, i, f)| assign_feature(f, *i, Some(c))).collect();
+                ([(header::CONTENT_TYPE, "application/geo+json")],
+                 Json(serde_json::json!({"type": "FeatureCollection", "features": feats,
+                    "numberMatched": matched, "numberReturned": feats.len()}))).into_response()
+            } else {
+                let members: String = page.iter().map(|(c, i, f)| gml_member(c, *i, f)).collect();
+                xml_response(format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?><wfs:FeatureCollection xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:impact=\"https://github.com/thorughbred78ai-svg/taoyuan-impact\" numberMatched=\"{matched}\" numberReturned=\"{}\">{members}</wfs:FeatureCollection>", page.len()))
+            }
+        }
+        _ => ows_exception(StatusCode::BAD_REQUEST, "unsupported WFS request"),
+    }
+}
+fn wms_bbox(q: &HashMap<String, String>) -> Option<(f64, f64, f64, f64)> {
+    let raw = q.get("bbox")?;
+    let crs = q.get("crs").or_else(|| q.get("srs")).map(|s| s.to_uppercase()).unwrap_or_default();
+    // WMS 1.3.0 EPSG:4326 axis order is lat,lon; CRS:84 is lon,lat.
+    if crs.contains("4326") {
+        let bb = parse_bbox_raw(raw)?;
+        let swapped = (bb.1, bb.0, bb.3, bb.2);
+        if swapped.0 >= -180.0 && swapped.2 <= 180.0 && swapped.1 >= -90.0 && swapped.3 <= 90.0 {
+            Some(swapped)
+        } else { None }
+    } else { parse_bbox(raw) }
+}
+fn project(lon: f64, lat: f64, bb: (f64, f64, f64, f64), w: usize, h: usize) -> (f64, f64) {
+    ((lon - bb.0) / (bb.2 - bb.0) * w as f64, (bb.3 - lat) / (bb.3 - bb.1) * h as f64)
+}
+fn point_in_ring(lon: f64, lat: f64, ring: &Value) -> bool {
+    let pts: Vec<(f64, f64)> = ring.as_array().map(|a| a.iter().filter_map(|c| {
+        let c = c.as_array()?; Some((c.first()?.as_f64()?, c.get(1)?.as_f64()?))
+    }).collect()).unwrap_or_default();
+    let mut inside = false;
+    for i in 0..pts.len() {
+        let (x1, y1) = pts[i]; let (x2, y2) = pts[(i + 1) % pts.len()];
+        if (y1 > lat) != (y2 > lat) && lon < (x2 - x1) * (lat - y1) / (y2 - y1) + x1 { inside = !inside; }
+    }
+    inside
+}
+fn feature_contains(f: &Value, lon: f64, lat: f64) -> bool {
+    let Some(g) = f.get("geometry") else { return false };
+    match g.get("type").and_then(|v| v.as_str()).unwrap_or("") {
+        "Polygon" => g.pointer("/coordinates/0").map(|r| point_in_ring(lon, lat, r)).unwrap_or(false),
+        "MultiPolygon" => g.get("coordinates").and_then(|v| v.as_array())
+            .map(|ps| ps.iter().any(|p| p.get(0).map(|r| point_in_ring(lon, lat, r)).unwrap_or(false))).unwrap_or(false),
+        _ => false,
+    }
+}
+const WMS_COLORS: [&str; 9] = ["#0284c7", "#ea580c", "#db2777", "#9333ea", "#dc2626", "#ca8a04", "#7c2d12", "#0891b2", "#16a34a"];
+fn svg_feature(f: &Value, bb: (f64, f64, f64, f64), w: usize, h: usize, color: &str) -> String {
+    let Some(g) = f.get("geometry") else { return String::new() };
+    let name = f.pointer("/properties/name").or_else(|| f.pointer("/properties/village"))
+        .or_else(|| f.pointer("/properties/location")).or_else(|| f.pointer("/properties/title"))
+        .and_then(|v| v.as_str()).unwrap_or("");
+    let title = if name.is_empty() { String::new() } else { format!("<title>{}</title>", xml_escape(name)) };
+    let ring_path = |ring: &Value| -> String {
+        ring.as_array().map(|a| a.iter().filter_map(|c| {
+            let c = c.as_array()?; let (x, y) = project(c.first()?.as_f64()?, c.get(1)?.as_f64()?, bb, w, h);
+            Some(format!("{x:.1},{y:.1}"))
+        }).collect::<Vec<_>>().join(" ")).unwrap_or_default()
+    };
+    match g.get("type").and_then(|v| v.as_str()).unwrap_or("") {
+        "Point" => match g.get("coordinates").and_then(|c| c.as_array())
+            .and_then(|c| Some((c.first()?.as_f64()?, c.get(1)?.as_f64()?))) {
+            Some((lon, lat)) => { let (x, y) = project(lon, lat, bb, w, h);
+                format!("<circle cx=\"{x:.1}\" cy=\"{y:.1}\" r=\"4\" fill=\"{color}\">{title}</circle>") }
+            None => String::new(),
+        },
+        "MultiPoint" => g.get("coordinates").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|c| {
+            let c = c.as_array()?; let (x, y) = project(c.first()?.as_f64()?, c.get(1)?.as_f64()?, bb, w, h);
+            Some(format!("<circle cx=\"{x:.1}\" cy=\"{y:.1}\" r=\"4\" fill=\"{color}\">{title}</circle>"))
+        }).collect::<String>()).unwrap_or_default(),
+        "LineString" => g.get("coordinates").map(|c|
+            format!("<polyline points=\"{}\" fill=\"none\" stroke=\"{color}\" stroke-width=\"2\">{title}</polyline>", ring_path(c))).unwrap_or_default(),
+        "MultiLineString" => g.get("coordinates").and_then(|v| v.as_array()).map(|a| a.iter()
+            .map(|c| format!("<polyline points=\"{}\" fill=\"none\" stroke=\"{color}\" stroke-width=\"2\">{title}</polyline>", ring_path(c)))
+            .collect::<String>()).unwrap_or_default(),
+        "Polygon" => g.pointer("/coordinates/0").map(|c|
+            format!("<polygon points=\"{}\" fill=\"{color}\" fill-opacity=\"0.35\" stroke=\"{color}\">{title}</polygon>", ring_path(c))).unwrap_or_default(),
+        "MultiPolygon" => g.get("coordinates").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|p| p.get(0))
+            .map(|c| format!("<polygon points=\"{}\" fill=\"{color}\" fill-opacity=\"0.35\" stroke=\"{color}\">{title}</polygon>", ring_path(c)))
+            .collect::<String>()).unwrap_or_default(),
+        _ => String::new(),
+    }
+}
+async fn wms(State(app): State<Arc<App>>, Query(raw): Query<HashMap<String, String>>) -> Response {
+    let q = kv_lower(&raw);
+    match q.get("request").map(|s| s.to_lowercase()).unwrap_or_default().as_str() {
+        "getcapabilities" => {
+            let ls: String = app.ogc.iter().map(|c| {
+                let b = collection_extent(c).unwrap_or([121.0, 24.6, 121.5, 25.2]);
+                format!("<Layer queryable=\"1\"><Name>{}</Name><Title>{} / {}</Title><CRS>EPSG:4326</CRS><CRS>CRS:84</CRS><EX_GeographicBoundingBox><westBoundLongitude>{}</westBoundLongitude><eastBoundLongitude>{}</eastBoundLongitude><southBoundLatitude>{}</southBoundLatitude><northBoundLatitude>{}</northBoundLatitude></EX_GeographicBoundingBox></Layer>",
+                    c.id, xml_escape(c.title_en), xml_escape(c.title_zh), b[0], b[2], b[1], b[3])
+            }).collect();
+            xml_response(format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?><WMS_Capabilities xmlns=\"http://www.opengis.net/wms\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" version=\"1.3.0\"><Service><Name>WMS</Name><Title>Taoyuan Impact WMS</Title><Abstract>Nine static Taoyuan disaster-preparedness layers; GetMap SVG renders points/polygons, BMP renders points only. Unlocated items are not rendered; an empty map never means safe. layers is required (max 9).</Abstract></Service><Capability><Request><GetCapabilities><Format>text/xml</Format></GetCapabilities><GetMap><Format>image/svg+xml</Format><Format>image/bmp</Format></GetMap><GetFeatureInfo><Format>application/json</Format></GetFeatureInfo></Request><Exception><Format>XML</Format></Exception><Layer><Title>Taoyuan Impact</Title><CRS>EPSG:4326</CRS><CRS>CRS:84</CRS>{ls}</Layer></Capability></WMS_Capabilities>"))
+        }
+        "getmap" | "getfeatureinfo" => {
+            let is_info = q.get("request").map(|s| s.to_lowercase()).as_deref() == Some("getfeatureinfo");
+            let Some(raw_layers) = q.get("layers").or_else(|| q.get("query_layers")) else {
+                return ows_exception(StatusCode::BAD_REQUEST,
+                    "layers is required (e.g. shelters)");
+            };
+            let names = parse_layer_names(raw_layers);
+            if names.is_empty() || names.len() > 9 {
+                return ows_exception(StatusCode::BAD_REQUEST, "layers must name 1-9 layers");
+            }
+            let Some(bb) = wms_bbox(&q) else { return ows_exception(StatusCode::BAD_REQUEST, "invalid bbox/crs") };
+            let width = q.get("width").and_then(|s| s.parse::<usize>().ok()).unwrap_or(800).clamp(64, 2048);
+            let height = q.get("height").and_then(|s| s.parse::<usize>().ok()).unwrap_or(600).clamp(64, 2048);
+            let mut rows: Vec<(usize, String, usize, Value)> = Vec::new();
+            for (li, name) in names.iter().enumerate() {
+                match find_collection(&app, name) {
+                    Some(c) => rows.extend(filter_features(c, Some(bb), None)
+                        .into_iter().map(|(i, f)| (li, name.clone(), i, f))),
+                    None => return ows_exception(StatusCode::BAD_REQUEST, &format!("unknown layers: {name}")),
+                }
+            }
+            if is_info {
+                let px = q.get("i").or_else(|| q.get("x")).and_then(|s| s.parse::<f64>().ok()).unwrap_or(-1.0);
+                let py = q.get("j").or_else(|| q.get("y")).and_then(|s| s.parse::<f64>().ok()).unwrap_or(-1.0);
+                let lon = bb.0 + px / width as f64 * (bb.2 - bb.0);
+                let lat = bb.3 - py / height as f64 * (bb.3 - bb.1);
+                let mut best: Option<(f64, Value)> = None;
+                for (_, name, i, f) in &rows {
+                    if feature_contains(f, lon, lat) {
+                        best = Some((0.0, assign_feature(f, *i, Some(name)))); break;
+                    }
+                    if let Some(c) = f.pointer("/geometry/coordinates").and_then(|c| c.as_array()) {
+                        if f.pointer("/geometry/type").and_then(|v| v.as_str()) == Some("Point") {
+                            if let (Some(flon), Some(flat)) = (c.first().and_then(|v| v.as_f64()), c.get(1).and_then(|v| v.as_f64())) {
+                                let (x, y) = project(flon, flat, bb, width, height);
+                                let d = ((x - px).powi(2) + (y - py).powi(2)).sqrt();
+                                if d <= 12.0 && best.as_ref().map(|(bd, _)| d < *bd).unwrap_or(true) {
+                                    best = Some((d, assign_feature(f, *i, Some(name))));
+                                }
+                            }
+                        }
+                    }
+                }
+                let feats: Vec<Value> = best.into_iter().map(|(_, f)| f).collect();
+                return ([(header::CONTENT_TYPE, "application/geo+json")],
+                    Json(serde_json::json!({"type": "FeatureCollection", "features": feats}))).into_response();
+            }
+            let fmt = q.get("format").map(|s| s.to_lowercase()).unwrap_or_else(|| "image/svg+xml".into());
+            if fmt.contains("bmp") {
+                // 24-bit BMP, points only; polygons are rendered by SVG.
+                let row_bytes = ((width * 3 + 3) / 4) * 4;
+                let img_size = row_bytes * height;
+                let mut bmp = Vec::with_capacity(54 + img_size);
+                bmp.extend_from_slice(b"BM");
+                bmp.extend_from_slice(&((54 + img_size) as u32).to_le_bytes());
+                bmp.extend_from_slice(&[0; 4]);
+                bmp.extend_from_slice(&54u32.to_le_bytes());
+                bmp.extend_from_slice(&40u32.to_le_bytes());
+                bmp.extend_from_slice(&(width as i32).to_le_bytes());
+                bmp.extend_from_slice(&(height as i32).to_le_bytes());
+                bmp.extend_from_slice(&1u16.to_le_bytes());
+                bmp.extend_from_slice(&24u16.to_le_bytes());
+                bmp.extend_from_slice(&[0; 24]);
+                bmp.extend_from_slice(&(img_size as u32).to_le_bytes());
+                bmp.extend_from_slice(&[0; 16]);
+                let mut pixels = vec![255u8; img_size];
+                for (li, _, _, f) in rows.iter().take(10000) {
+                    if f.pointer("/geometry/type").and_then(|v| v.as_str()) != Some("Point") { continue; }
+                    let Some(c) = f.pointer("/geometry/coordinates").and_then(|c| c.as_array()) else { continue };
+                    let (Some(lon), Some(lat)) = (c.first().and_then(|v| v.as_f64()), c.get(1).and_then(|v| v.as_f64())) else { continue };
+                    let (fx, fy) = project(lon, lat, bb, width, height);
+                    let (cx, cy) = (fx as i32, fy as i32);
+                    let hex = WMS_COLORS[li % WMS_COLORS.len()];
+                    let (r, g, b) = (u8::from_str_radix(&hex[1..3], 16).unwrap_or(2),
+                                     u8::from_str_radix(&hex[3..5], 16).unwrap_or(132),
+                                     u8::from_str_radix(&hex[5..7], 16).unwrap_or(199));
+                    for dy in -3..=3 { for dx in -3..=3 {
+                        let (x, y) = (cx + dx, cy + dy);
+                        if x >= 0 && y >= 0 && (x as usize) < width && (y as usize) < height && dx * dx + dy * dy <= 9 {
+                            let i = (height - 1 - y as usize) * row_bytes + x as usize * 3;
+                            pixels[i] = b; pixels[i + 1] = g; pixels[i + 2] = r;
+                        }
+                    } }
+                }
+                bmp.extend_from_slice(&pixels);
+                ([(header::CONTENT_TYPE, "image/bmp")], bmp).into_response()
+            } else if fmt.contains("svg") {
+                let total = rows.len();
+                let shapes: String = rows.iter().take(10000)
+                    .map(|(li, _, _, f)| svg_feature(f, bb, width, height, WMS_COLORS[li % WMS_COLORS.len()])).collect();
+                ([(header::CONTENT_TYPE, "image/svg+xml; charset=utf-8")],
+                 format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?><!-- Taoyuan Impact WMS: {total} features in bbox, rendered up to 10000; unlocated items are not rendered, not faked. Empty never means safe / cannot judge. --><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width}\" height=\"{height}\" viewBox=\"0 0 {width} {height}\"><rect width=\"100%\" height=\"100%\" fill=\"#f0f9ff\"/>{shapes}</svg>")).into_response()
+            } else {
+                ows_exception(StatusCode::BAD_REQUEST, "unsupported format; use image/svg+xml or image/bmp")
+            }
+        }
+        _ => ows_exception(StatusCode::BAD_REQUEST, "unsupported WMS request"),
+    }
+}
+
+#[cfg(test)]
+mod ogc_tests {
+    use super::*;
+    fn sample() -> OgcCollection {
+        OgcCollection { id: "shelters", title_zh: "避難所", title_en: "Shelters",
+            description: "d", features: vec![
+                serde_json::json!({"type":"Feature","properties":{"name":"A"},"geometry":{"type":"Point","coordinates":[121.30,24.99]}}),
+                serde_json::json!({"type":"Feature","properties":{"name":"B"},"geometry":null}),
+                serde_json::json!({"type":"Feature","properties":{"name":"C"},"geometry":{"type":"Polygon","coordinates":[[[121.0,24.8],[121.1,24.8],[121.1,24.9],[121.0,24.8]]]}}),
+            ] }
+    }
+    #[test] fn ogc_bbox_filter_keeps_original_id_and_excludes_null_geom() {
+        let c = sample();
+        let rows = filter_features(&c, Some((121.2, 24.9, 121.4, 25.1)), None);
+        assert_eq!(rows.len(), 1);
+        assert_eq!(assign_feature(&rows[0].1, rows[0].0, None)["id"], "f0");
+        // no bbox: null-geometry feature is kept, not dropped/faked
+        assert_eq!(filter_features(&c, None, None).len(), 3);
+        assert_eq!(filter_features(&c, None, Some("b")).len(), 1);
+    }
+    #[test] fn ogc_polygon_bbox_and_contains() {
+        let c = sample();
+        assert_eq!(filter_features(&c, Some((121.05, 24.85, 121.06, 24.86)), None).len(), 1);
+        assert!(feature_contains(&c.features[2], 121.05, 24.83));
+        assert!(!feature_contains(&c.features[2], 121.3, 24.99));
+        let ext = collection_extent(&c).unwrap();
+        assert!(ext[0] <= 121.0 && ext[2] >= 121.3);
+    }
+    #[test] fn wfs_gml_and_layer_names() {
+        assert_eq!(parse_layer_names("impact:shelters, villages"), vec!["shelters", "villages"]);
+        let c = sample();
+        let m = gml_member("shelters", 0, &c.features[0]);
+        assert!(m.contains("gml:Point") && m.contains("121.3 24.99") && m.contains("<impact:name>A</impact:name>"));
+        let m2 = gml_member("flood-shelters", 1, &c.features[1]);
+        assert!(!m2.contains("gml:Point")); // null geometry: no fabricated position
+        let m3 = gml_member("villages", 2, &c.features[2]);
+        assert!(m3.contains("gml:Polygon"));
+    }
+    #[test] fn wms_axis_order() {
+        let mut q = HashMap::new();
+        q.insert("bbox".into(), "24.8,121.0,25.1,121.5".into());
+        q.insert("crs".into(), "EPSG:4326".into());
+        assert_eq!(wms_bbox(&q), Some((121.0, 24.8, 121.5, 25.1)));
+        q.insert("crs".into(), "CRS:84".into());
+        q.insert("bbox".into(), "121.0,24.8,121.5,25.1".into());
+        assert_eq!(wms_bbox(&q), Some((121.0, 24.8, 121.5, 25.1)));
+        assert!(parse_bbox("121.5,24.8,121.0,25.1").is_none());
+    }
+    #[test] fn ogc_collection_json_links() {
+        let col = ogc_collection_json(&sample());
+        assert_eq!(col["id"], "shelters");
+        assert_eq!(col["numberMatched"], 3);
+        assert!(col["links"][0]["href"].as_str().unwrap().ends_with("/items"));
+        assert!(col["extent"]["spatial"]["bbox"].is_array());
+    }
+    #[test] fn build_collections_from_layers() {
+        let cols = build_ogc_collections(
+            "{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{},\"geometry\":null}]}",
+            "{\"type\":\"FeatureCollection\",\"features\":[]}",
+            "not json", &[], &HashMap::new());
+        assert_eq!(cols.len(), 9);
+        assert_eq!(cols[0].features.len(), 1);
+        assert_eq!(cols[2].features.len(), 0); // missing/bad data: empty, cannot judge
+    }
+}
+
 async fn health(State(app): State<Arc<App>>) -> Json<serde_json::Value> {
     Json(serde_json::json!({"status":"ok","address_points":app.points.len(),"villages":app.villages.len(),"shelters":app.shelters,"flood_shelters":app.flood_shelters,"resources":app.resources.len(),"conservation":app.conservation["counts"].clone()}))
 }
@@ -1622,6 +2223,14 @@ async fn main() {
         .route("/api/iow/{kind}", get(iow_geojson))
         .route("/api/rain-stations.geojson", get(rain_stations_geojson))
         .route("/api/water-alerts", get(water_alerts))
+        .route("/ogc", get(ogc_landing))
+        .route("/ogc/conformance", get(ogc_conformance))
+        .route("/ogc/collections", get(ogc_collections))
+        .route("/ogc/collections/{id}", get(ogc_collection))
+        .route("/ogc/collections/{id}/items", get(ogc_items))
+        .route("/ogc/collections/{id}/items/{fid}", get(ogc_item))
+        .route("/wfs", get(wfs))
+        .route("/wms", get(wms))
         .with_state(app);
     let addr = std::env::var("BIND_ADDR").unwrap_or_else(|_| format!("127.0.0.1:{port}"));
     let listener = match tokio::net::TcpListener::bind(&addr).await {

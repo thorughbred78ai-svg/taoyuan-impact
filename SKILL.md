@@ -58,6 +58,14 @@ curl http://127.0.0.1:8888/health   # 先確認服務已啟動
 | GET | `/api/iow/river.geojson` | IoW河川/區排水位（桃園，快取10分） | 亦可watergate/groundwater，同格式/api/iow/{kind}.geojson | GeoJSON+kind/label/total/fresh_1h |
 | GET | `/api/rain-stations.geojson` | CWA自動雨量站（桃園47站，需授權碼，快取10分） | - | GeoJSON各累積時距雨量 |
 | GET | `/api/water-alerts` | 水位警戒判讀（IoW vs附錄11，快取10分） | - | JSON配對/可判讀/超警戒alerts與影響估算；incomparable=無法判讀不代表安全 |
+| GET | `/ogc` | OGC API - Features landing（v0.4.0） | - | JSON links（collections/wfs/wms） |
+| GET | `/ogc/conformance` | OGC conformance | - | JSON conformsTo（core/oas30/geojson） |
+| GET | `/ogc/collections` | 9 collections 清單（共2,502筆） | - | JSON collections（id/title雙語/description/extent/numberMatched/links） |
+| GET | `/ogc/collections/{id}` | 單一 collection | id=villages\|shelters\|flood-shelters\|resources\|conservation-villages\|conservation-hotspots\|flood-history\|pumps\|water-stations | JSON；未知id 404 |
+| GET | `/ogc/collections/{id}/items?bbox=&limit=&offset=&q=` | collection features | bbox=minLon,minLat,maxLon,maxLat；limit預設100上限1000；q properties子字串（不分大小寫） | GeoJSON FeatureCollection+numberMatched/numberReturned/links；feature id=f{index}；無法定位者geometry=null且bbox排除 |
+| GET | `/ogc/collections/{id}/items/{fid}` | 單一 feature | fid=f{index} | GeoJSON Feature；未知404 |
+| GET | `/wfs?service=WFS&version=2.0.0&request=` | WFS 2.0 | request=GetCapabilities\|DescribeFeatureType\|GetFeature；GetFeature需typeNames=impact:{id}（可多個，逗號分隔，上限9）、bbox/count/startIndex/q、outputFormat含json回GeoJSON | XML capabilities/schema、GML或GeoJSON；缺typeNames/未知圖層400 |
+| GET | `/wms?service=WMS&version=1.3.0&request=` | WMS 1.3 | request=GetCapabilities\|GetMap\|GetFeatureInfo；GetMap需layers={id}（上限9）、bbox、crs=CRS:84（lon,lat）或EPSG:4326（lat,lon）、width/height、format=image/svg+xml\|image/bmp；GetFeatureInfo加i/j像素 | XML capabilities、SVG（點/多邊形）/BMP（僅點）/GeoJSON（最近點或包含多邊形）；缺layers/未知圖層400 |
 
 ## curl 範例 / Examples
 
@@ -67,6 +75,8 @@ curl -X POST http://127.0.0.1:8888/population/point -H 'content-type: applicatio
 curl 'http://127.0.0.1:8888/api/rain-impact?threshold=20'
 curl -G http://127.0.0.1:8888/api/conservation/search --data-urlencode 'q=大園' -d 'limit=20'
 curl http://127.0.0.1:8888/api/water-alerts
+curl http://127.0.0.1:8888/ogc/collections
+curl 'http://127.0.0.1:8888/ogc/collections/shelters/items?bbox=121.29,24.98,121.32,25.01&limit=10'
 ```
 
 ## 輸入輸出 / Input & output notes

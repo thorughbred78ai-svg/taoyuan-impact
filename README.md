@@ -61,6 +61,7 @@ curl -L https://github.com/thorughbred78ai-svg/taoyuan-impact/releases/download/
   附錄7 疏散避難圖單獨查詢/預覽/下載 PNG（12區＋12里簡介圖共 24 張）；
   附錄8 水災避難據點獨立圖層（295 處，定位 292 處）；
   附錄11 水位站及警戒水位圖層（111 站，一/二級警戒水位）
+- OGC 標準介面（v0.4.0）：靜態圖層以 OGC API - Features（`/ogc`、`/ogc/collections`、`/ogc/collections/{id}/items?bbox=&limit=&offset=&q=`，GeoJSON）、WFS 2.0（`/wfs` GetCapabilities/DescribeFeatureType/GetFeature，GML 或 GeoJSON）與 WMS 1.3（`/wms` GetCapabilities/GetMap SVG·BMP/GetFeatureInfo）發布，共 9 collections、2,502 筆：villages 529（里界簡化約15m）、shelters 405、flood-shelters 295（3 處無法定位 geometry=null，bbox/WMS 排除，不代表不存在）、resources 814、conservation-villages 123、conservation-hotspots 148（計畫155，僅已定位）、flood-history 66（計畫69，僅已定位）、pumps 11（計畫14，僅已定位）、water-stations 111（警戒水位為計畫表值非即時值）。資料檔缺失時 collection 為空集合，空結果＝無法判讀，不代表安全
 - 啟動載入桃園門牌約 111 萬點（TWD97→WGS84 自行反算）+ 529 村里人口，
   grid 空間索引，常駐記憶體約 22MB（2026-12-25 優化：門牌點 i32 定點壓縮
   ×1e7 並依格排序以 ranges 索引、CSV 串流逐行讀取、村里 GeoJSON 型別化解析、
@@ -118,6 +119,9 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
 | GET | `/api/iow/river.geojson`、`/api/iow/watergate.geojson`、`/api/iow/groundwater.geojson` | 水利署 IoW 即時測值（河川水位/閘門/地下水位，桃園，快取10分鐘） |
 | GET | `/api/rain-stations.geojson` | CWA 自動雨量站即時雨量 O-A0002-001（桃園市47站，10分鐘/1/3/6/12/24小時累積，快取10分鐘，失敗回舊快取） |
 | GET | `/api/water-alerts` | 水位警戒判讀：IoW即時水位 vs 附錄11一/二級警戒（配對/可判讀/超警戒清單含影響估算，快取10分鐘） |
+| GET | `/ogc`、`/ogc/conformance`、`/ogc/collections`、`/ogc/collections/{id}`、`/ogc/collections/{id}/items?bbox=&limit=&offset=&q=`、`/ogc/collections/{id}/items/{fid}` | OGC API - Features（v0.4.0，9 collections 共2,502筆，GeoJSON；bbox 為 minLon,minLat,maxLon,maxLat） |
+| GET | `/wfs?service=WFS&version=2.0.0&request=GetCapabilities\|DescribeFeatureType\|GetFeature&typeNames=impact:shelters&bbox=&count=&outputFormat=` | WFS 2.0（GML 預設，outputFormat 含 json 回 GeoJSON） |
+| GET | `/wms?service=WMS&version=1.3.0&request=GetCapabilities\|GetMap\|GetFeatureInfo&layers=shelters&bbox=&crs=CRS:84&width=&height=&format=image/svg+xml` | WMS 1.3（GetMap SVG 點/多邊形、image/bmp 僅點；EPSG:4326 軸序 lat,lon、CRS:84 為 lon,lat） |
 
 ## 資料來源
 
@@ -364,6 +368,7 @@ Dayuan, Guanyin); API responses and stored data are unchanged.
 - Next-1-hour rainfall impact: thresholds 10/20/30/50 mm selectable; forecast grid cells are plotted and the impact area calculated automatically
 - Live camera links: the Layers tab adds a live-camera link card to the tw.live Taoyuan WRA flood-prevention live cameras (rivers / water gates / detention ponds, https://tw.live/wra/taoyuan/), the nationwide WRA flood-prevention live cameras (https://tw.live/wra/), Taoyuan City live cameras (https://tw.live/city/taoyuancity/), and the nationwide live cameras entry (https://tw.live/); all open in a new tab with the source labeled. This site only provides link entries; it does not embed streams or mark camera coordinates, and imagery and sources are as shown on tw.live and the agencies it aggregates
 - Flood conservation plan search: keyword quick search of the Taoyuan City Flood-Prone Area Conservation Plan (April 2026 edition) (district/village/shelter/flood hotspot/major flooding area/pre-positioned pumps), click to locate on the map; conservation village boundaries colored by protected population, flood hotspot/flooding area/pre-positioned pump point layers; Appendix 7 evacuation maps searchable/previewable/downloadable as PNG (12 districts + 12 village overview maps, 24 total); Appendix 8 flood shelters as an independent layer (295 sites, 292 located); Appendix 11 water-level stations and alert levels layer (111 stations, Level 1/2 alert water levels)
+- OGC standard interfaces (v0.4.0): static layers published as OGC API - Features (`/ogc`, `/ogc/collections`, `/ogc/collections/{id}/items?bbox=&limit=&offset=&q=`, GeoJSON), WFS 2.0 (`/wfs` GetCapabilities/DescribeFeatureType/GetFeature, GML or GeoJSON) and WMS 1.3 (`/wms` GetCapabilities/GetMap SVG·BMP/GetFeatureInfo): 9 collections, 2,502 features — villages 529 (boundaries simplified ~15 m), shelters 405, flood-shelters 295 (3 unlocated with null geometry, excluded from bbox/WMS, which never means they do not exist), resources 814, conservation-villages 123, conservation-hotspots 148 (155 in plan, located only), flood-history 66 (69 in plan, located only), pumps 11 (14 in plan, located only), water-stations 111 (alert levels are plan table values, not real-time). A missing data file yields an empty collection; empty means cannot judge, never safe
 - Loads about 1.11 million Taoyuan address points at startup (TWD97→WGS84 inverse conversion implemented in-house) + population for 529 villages, with a grid spatial index and about 22 MB resident memory (2026-12-25 optimization: address points compressed as i32 fixed-point ×1e7 and sorted by cell with range indexes, streaming CSV line-by-line reads, typed village GeoJSON parsing, 2 tokio workers, malloc_trim after startup and every 10 minutes plus expired-cache cleanup; RSS went from about 74 MB with a 158 MB startup peak to about 22 MB with a peak of about 21 MB, with identical calculation results), replacing the original three Docker containers (Dash/FastAPI/PostGIS, about 223 MiB)
 
 ## Architecture
@@ -415,6 +420,9 @@ Environment variables:
 | GET | `/api/iow/river.geojson`, `/api/iow/watergate.geojson`, `/api/iow/groundwater.geojson` | Water Resources Agency IoW real-time readings (river water level/gates/groundwater, Taoyuan, 10-minute cache) |
 | GET | `/api/rain-stations.geojson` | CWA automatic rain gauge real-time rainfall O-A0002-001 (47 stations in Taoyuan City, 10-min/1/3/6/12/24-hour accumulations, 10-minute cache, stale cache on failure) |
 | GET | `/api/water-alerts` | Water-level alert assessment: IoW real-time levels vs Appendix 11 Level 1/2 alerts (matched/assessable/above-alert lists with impact estimates, 10-minute cache) |
+| GET | `/ogc`, `/ogc/conformance`, `/ogc/collections`, `/ogc/collections/{id}`, `/ogc/collections/{id}/items?bbox=&limit=&offset=&q=`, `/ogc/collections/{id}/items/{fid}` | OGC API - Features (v0.4.0, 9 collections, 2,502 features, GeoJSON; bbox is minLon,minLat,maxLon,maxLat) |
+| GET | `/wfs?service=WFS&version=2.0.0&request=GetCapabilities\|DescribeFeatureType\|GetFeature&typeNames=impact:shelters&bbox=&count=&outputFormat=` | WFS 2.0 (GML by default; outputFormat containing json returns GeoJSON) |
+| GET | `/wms?service=WMS&version=1.3.0&request=GetCapabilities\|GetMap\|GetFeatureInfo&layers=shelters&bbox=&crs=CRS:84&width=&height=&format=image/svg+xml` | WMS 1.3 (GetMap SVG points/polygons, image/bmp points only; EPSG:4326 axis order lat,lon, CRS:84 lon,lat) |
 
 ## Data sources
 

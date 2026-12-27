@@ -36,6 +36,10 @@
 | `taoyuan_impact_get_api_iow_river_geojson` | GET `/api/iow/river.geojson` | IoW河川/區排水位（桃園，快取10分） |
 | `taoyuan_impact_get_api_rain_stations_geojson` | GET `/api/rain-stations.geojson` | CWA自動雨量站（桃園47站，需授權碼，快取10分） |
 | `taoyuan_impact_get_api_water_alerts` | GET `/api/water-alerts` | 水位警戒判讀（IoW vs附錄11，快取10分） |
+| `taoyuan_impact_get_ogc_collections` | GET `/ogc/collections` | OGC API - Features 9 collections（v0.4.0，共2,502筆） |
+| `taoyuan_impact_get_ogc_items` | GET `/ogc/collections/{id}/items?bbox=&limit=&offset=&q=` | OGC collection features（GeoJSON） |
+| `taoyuan_impact_get_wfs` | GET `/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=impact:{id}` | WFS 2.0 GetFeature（GML/GeoJSON） |
+| `taoyuan_impact_get_wms` | GET `/wms?service=WMS&version=1.3.0&request=GetMap&layers={id}&bbox=&crs=CRS:84&format=image/svg+xml` | WMS 1.3 GetMap（SVG/BMP） |
 
 ## Wrapper 設定要點 / Wrapper configuration notes
 
