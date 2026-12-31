@@ -42,7 +42,7 @@ curl -L https://github.com/thorughbred78ai-svg/taoyuan-impact/releases/download/
 頁首已確認無機關標誌圖檔，僅文字標題。
 
 單一 Rust axum 服務，在地圖上框選任意範圍即時計算受影響**門牌數與估計人口**，
-並可串接中央氣象署「未來1小時降雨預報」（F-B0046-001），自動圈出桃園市
+並可串接中央氣象署「未來1小時降雨預報」（F-B0046-001），自動圈出轄區
 超過雨量門檻的預報區域並計算影響門牌/人口與涵蓋里別，輔助水患防災研判。
 
 ## 語言切換
@@ -54,8 +54,8 @@ curl -L https://github.com/thorughbred78ai-svg/taoyuan-impact/releases/download/
 - 地圖頁（MapLibre GL JS）：多邊形/矩形/圓形框選自動計算面積、門牌數、估計人口；
   桃園 13 區快速定位；人口重疊門檻（overlap_ratio）滑桿即時重算
 - 未來1小時降雨影響：門檻 10/20/30/50mm 可選，預報格點上圖並自動計算影響範圍
-- 即時影像連結：「圖層」頁籤新增即時影像連結卡，連至 tw.live 桃園市水利署防災即時影像（河川/水門/滯洪池 https://tw.live/wra/taoyuan/）、水利署防災即時影像全國入口（https://tw.live/wra/）、桃園市即時影像監視器（https://tw.live/city/taoyuancity/）與即時影像監視器全國入口（https://tw.live/），皆於新分頁開啟並標示來源；本站僅提供連結入口，不內嵌串流、不標示攝影機座標，影像來源與畫面以 tw.live 及其彙整之機關來源為準
-- 水災保全計畫查詢：桃園市水災危險潛勢地區保全計畫（115年4月版）關鍵字快速查詢
+- 即時影像連結：「圖層」頁籤新增即時影像連結卡，連至 tw.live 水利署防災即時影像（河川/水門/滯洪池 https://tw.live/wra/taoyuan/）、水利署防災即時影像全國入口（https://tw.live/wra/）、即時影像監視器（https://tw.live/city/taoyuancity/）與即時影像監視器全國入口（https://tw.live/），皆於新分頁開啟並標示來源；本站僅提供連結入口，不內嵌串流、不標示攝影機座標，影像來源與畫面以 tw.live 及其彙整之機關來源為準
+- 水災保全計畫查詢：水災危險潛勢地區保全計畫（115年4月版）關鍵字快速查詢
   （區/里/避難處所/防汛熱點/重大淹水地區/抽水機預佈），點選地圖定位；
   保全里界依保全人數著色、防汛熱點/淹水地區/抽水機預佈點位圖層；
   附錄7 疏散避難圖單獨查詢/預覽/下載 PNG（12區＋12里簡介圖共 24 張）；
@@ -115,9 +115,9 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
 | GET | `/api/alerts.geojson` | NCDR 即時示警範圍（桃園降雨/颱風相關，快取10分鐘） |
 | GET | `/api/radar.png` | CWA 雷達回波透明圖層 O-A0058-005，服務端 Mercator 校正（快取5分鐘） |
 | GET | `/api/pop.geojson?range=3d\|week` | CWA 鄉鎮降雨機率（13區，F-D0047-005/007，快取30分鐘） |
-| GET | `/api/cwa-warnings.geojson` | CWA 天氣警特報（桃園市颱風/降雨，W-C0033-001/002，快取30分鐘） |
+| GET | `/api/cwa-warnings.geojson` | CWA 天氣警特報（轄區颱風/降雨，W-C0033-001/002，快取30分鐘） |
 | GET | `/api/iow/river.geojson`、`/api/iow/watergate.geojson`、`/api/iow/groundwater.geojson` | 水利署 IoW 即時測值（河川水位/閘門/地下水位，桃園，快取10分鐘） |
-| GET | `/api/rain-stations.geojson` | CWA 自動雨量站即時雨量 O-A0002-001（桃園市47站，10分鐘/1/3/6/12/24小時累積，快取10分鐘，失敗回舊快取） |
+| GET | `/api/rain-stations.geojson` | CWA 自動雨量站即時雨量 O-A0002-001（轄區47站，10分鐘/1/3/6/12/24小時累積，快取10分鐘，失敗回舊快取） |
 | GET | `/api/water-alerts` | 水位警戒判讀：IoW即時水位 vs 附錄11一/二級警戒（配對/可判讀/超警戒清單含影響估算，快取10分鐘） |
 | GET | `/ogc`、`/ogc/conformance`、`/ogc/collections`、`/ogc/collections/{id}`、`/ogc/collections/{id}/items?bbox=&limit=&offset=&q=`、`/ogc/collections/{id}/items/{fid}` | OGC API - Features（v0.4.0，9 collections 共2,502筆，GeoJSON；bbox 為 minLon,minLat,maxLon,maxLat） |
 | GET | `/wfs?service=WFS&version=2.0.0&request=GetCapabilities\|DescribeFeatureType\|GetFeature&typeNames=impact:shelters&bbox=&count=&outputFormat=` | WFS 2.0（GML 預設，outputFormat 含 json 回 GeoJSON） |
@@ -125,12 +125,12 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
 
 ## 資料來源
 
-- 門牌：桃園資料開放平台「桃園市門牌位置坐標資料」（民政局）
+- 門牌：桃園資料開放平台「門牌位置坐標資料」（民政局）
 - 人口：內政部戶政司村里人口（ODRP014）+ 國土測繪中心村里界圖
 - 降雨預報：中央氣象署 F-B0046-001 未來1小時雷達定量降雨預報格點
 - 雷達回波：中央氣象署 O-A0058-005 雷達整合回波透明圖層（免金鑰）；鄉鎮降雨機率 F-D0047-005/007；
   天氣警特報 W-C0033-001/002（需授權碼，經環境變數注入）
-- 保全計畫：桃園市政府「桃園市水災危險潛勢地區保全計畫」（中華民國115年4月版，
+- 保全計畫：地方政府「水災危險潛勢地區保全計畫」（中華民國115年4月版，
   經濟部水利署防災資訊服務網 https://fhy.wra.gov.tw/disaster/Uploads/Download/%E6%B0%B4%E7%81%BD%E4%BF%9D%E5%85%A8%E8%A8%88%E7%95%AB/%E6%A1%83%E5%9C%92%E5%B8%82%E6%B0%B4%E7%81%BD%E4%BF%9D%E5%85%A8%E8%A8%88%E7%95%AB.pdf ）；
   表2-1/表3-1/附錄2/附錄3/附錄7/附錄11 結構化擷取為 `data/taoyuan_conservation.json`
   （`data/build_conservation.py` 可重建，PDF 原檔不入 repo）；
@@ -139,7 +139,7 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
   附錄7 疏散避難圖擷取 PNG 存 `data/evac-maps/`（約 23MB，不入 repo，
   重跑建置腳本即重新擷取）；附錄11 水位站座標為表內 LON/LAT。
   里長姓名、聯絡電話、抽水機保管人與電話等個人資料於解析時直接丟棄，未存入資料檔
-- 即時影像：tw.live（https://tw.live/）彙整之水利署防災即時影像（https://tw.live/wra/，桃園頁 https://tw.live/wra/taoyuan/）與即時影像監視器（桃園市頁 https://tw.live/city/taoyuancity/）；本站僅連結入口，未取得串流或攝影機座標
+- 即時影像：tw.live（https://tw.live/）彙整之水利署防災即時影像（https://tw.live/wra/，桃園頁 https://tw.live/wra/taoyuan/）與即時影像監視器（桃園頁 https://tw.live/city/taoyuancity/）；本站僅連結入口，未取得串流或攝影機座標
 - 資料檔取得與放置方式見 `data/README.md`
 
 ## 精度限制
@@ -172,7 +172,7 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
 - **避難所圖層**：405 處天然災害避難收容處所標記，點擊顯示名稱、地址、
   容納人數（室內/室外）、適用災害。
   `GET /api/shelters.geojson`（約 0.14MB，資料檔隨 repo 附上）
-  來源：桃園市政府「115年桃園市天然災害避難收容處所一覽表」（社會局，
+  來源：地方政府「115年天然災害避難收容處所一覽表」（社會局，
   經緯度/容納人數欄位），轉為 `data/taoyuan_shelters_115.geojson`
 - **水災避難據點圖層（附錄8）**：勾選「水災避難據點（附錄8，295處）」顯示
   保全計畫附錄8「水災避難據點位置表」295 處（原始 303 列去重 8 列中壢公園/綠地，
@@ -223,7 +223,7 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
   對應時段機率陣列）。註：氣象署無公開 QPF 雨量格點
   （F-B0046 僅 001 未來1小時），鄉鎮預報僅降雨機率、無雨量 mm。
 - **天氣警特報圖層**：中央氣象署天氣警特報 W-C0033-002（特報全文+
-  影響地區，篩含桃園市）為主、W-C0033-001（縣市警特報清單）為輔，
+  影響地區，篩含轄區）為主、W-C0033-001（縣市警特報清單）為輔，
   僅顯示颱風/降雨相關警特報（強風、低溫等不顯示），
   依現象著色（豪雨紅/大雨橘/颱風深紅），
   點擊顯示生效/到期與特報全文。`GET /api/cwa-warnings.geojson`
@@ -237,12 +237,12 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
   （綠，衛生局醫療院所名單 2026-09-18 篩醫學中心/區域/地區醫院/
   衛生所，原資料無座標，以桃園門牌點位地址比對定位 34/36）、
   社福機構 606（紫，衛福部社會福利機構 dataset 165355，
-  2026-03-10，含經緯度，篩桃園市並去重）、水門 30（青，水務局
+  2026-03-10，含經緯度，篩轄區並去重）、水門 30（青，水務主管機關
   管理水門資訊 2025-05-29，含經緯度）。
   `GET /api/resources.geojson?category=fire|police|hospital|welfare|gate`
   （省略 category 回全部 814 筆，附 `counts`；資料檔
   `data/taoyuan_resources.geojson` 約 224KB 隨 repo 附上，
-  來源明細見 `data/README.md`）。註：水務局「抽水機」資料集僅
+  來源明細見 `data/README.md`）。註：水務主管機關「抽水機」資料集僅
   名稱/數量無位置，未納入；消防駐地資料為 2022 年版，
   新設分隊可能未收錄。
 
@@ -256,7 +256,7 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
   點位以避難所/設施座標、門牌比對、路口近似、街道中位點或里界中心定位
   （popup 註明定位方式），無法定位者僅查詢呈現並註明。
   `GET /api/conservation/layers.geojson?layer=villages|hotspots|flood|pumps|water-stations`。
-  來源：桃園市政府「桃園市水災危險潛勢地區保全計畫」115年4月版（連結見資料來源）；
+  來源：地方政府「水災危險潛勢地區保全計畫」115年4月版（連結見資料來源）；
   個人資料（里長姓名/聯絡電話/保管人電話）未擷取、未呈現。
 
 - **疏散避難圖查詢與下載（附錄7）**：查詢卡片下方「疏散避難圖查詢」輸入區/里
@@ -268,7 +268,7 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
   圖檔存 `data/evac-maps/` 不入 repo，重跑 `data/build_conservation.py` 重新擷取。
 
 - **水位站及警戒水位圖層（附錄11）**：圖層勾選「水位站及警戒水位」顯示
-  111 站（水務局水災應變水位站，座標為表內 LON/LAT，定位率 100%），
+  111 站（水務主管機關水災應變水位站，座標為表內 LON/LAT，定位率 100%），
   點擊顯示站名/水系/位置/一級與二級警戒水位（公尺）。
   `GET /api/water-stations.geojson`（或 layers.geojson?layer=water-stations）。
   註：警戒水位為計畫表定值，非即時水位；部分站水系欄原表空白。
@@ -290,10 +290,10 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
   （表2-1 依里聚合）＋半徑 1km 人口（村里交集 ≥20% 整里計入）/門牌數。
   測值逾 2 小時標記 `stale`。地圖頁載入即查詢，有超警戒才顯示頁首
   紅色警示橫幅（列站名與超限量，點選定位並開啟水位站圖層），
-  無超警戒不顯示。判讀為輔助研判，正式警戒發布以水務局公告為準。
+  無超警戒不顯示。判讀為輔助研判，正式警戒發布以水務主管機關公告為準。
 
 - **雨量站即時雨量圖層**：圖層（即時監測組）勾選「雨量站即時雨量（氣象署）」
-  載入中央氣象署自動雨量站 O-A0002-001 桃園市 47 站，
+  載入中央氣象署自動雨量站 O-A0002-001 轄區 47 站，
   依 1 小時累積雨量分級著色（0/≤10/≤20/≤40/≤60/>60mm，無資料灰色），
   點擊顯示站名/區與 10分鐘/1/3/6/12/24 小時累積雨量及觀測時間；
   集中圖例同步顯示。`GET /api/rain-stations.geojson`，服務端快取 10 分鐘、
