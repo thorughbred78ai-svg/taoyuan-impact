@@ -6,8 +6,7 @@
 // 全域記憶體分配器：mimalloc（Microsoft 維護，小體積、高效能；
 // 可用 --no-default-features 關閉，改回系統分配器）。
 #[cfg(feature = "mimalloc")]
-#[global_allocator]
-static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+service_core::define_global_allocator!();
 
 use axum::{extract::{Path, Query, State}, http::{header, StatusCode}, response::{Html, IntoResponse, Json}, routing::{get, post}, Router};
 use serde::Deserialize;
@@ -544,13 +543,7 @@ fn tag_text(xml: &str, tag: &str) -> String {
     tag_all(xml, tag).first().map(|t| xml_unescape(t.trim())).unwrap_or_default()
 }
 fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
-    let y = if m <= 2 { y - 1 } else { y };
-    let era = if y >= 0 { y } else { y - 399 } / 400;
-    let yoe = y - era * 400;
-    let mp = (m + 9) % 12;
-    let doy = (153 * mp + 2) / 5 + d - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146097 + doe - 719468
+    tw_data_utils::days_from_civil(y, m as u32, d as u32)
 }
 fn now_unix() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
@@ -1616,19 +1609,13 @@ fn build_ogc_collections(villages_geojson: &str, shelters_geojson: &str,
     ]
 }
 fn xml_escape(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
-        .replace('"', "&quot;").replace('\'', "&apos;")
+    tw_data_utils::xml_escape(s)
 }
 fn parse_bbox_raw(s: &str) -> Option<(f64, f64, f64, f64)> {
-    let v: Vec<f64> = s.split(',').map(|x| x.trim().parse::<f64>()).collect::<Result<_, _>>().ok()?;
-    if v.len() >= 4 && v.iter().all(|x| x.is_finite()) && v[0] < v[2] && v[1] < v[3] {
-        Some((v[0], v[1], v[2], v[3]))
-    } else { None }
+    ogc_features::parse_bbox_tuple(s)
 }
 fn parse_bbox(s: &str) -> Option<(f64, f64, f64, f64)> {
-    // lon,lat order (OGC / CRS:84)
-    let bb = parse_bbox_raw(s)?;
-    if bb.0 >= -180.0 && bb.2 <= 180.0 && bb.1 >= -90.0 && bb.3 <= 90.0 { Some(bb) } else { None }
+    ogc_features::parse_bbox_tuple(s)
 }
 fn geom_bbox(geom: &Value) -> Option<[f64; 4]> {
     fn walk(v: &Value, bb: &mut [f64; 4], found: &mut bool) {
@@ -1734,10 +1721,7 @@ async fn ogc_landing(State(app): State<Arc<App>>) -> Json<Value> {
             {"href": "/wms?service=WMS&version=1.3.0&request=GetCapabilities", "rel": "wms", "type": "application/xml"}]}))
 }
 async fn ogc_conformance() -> Json<Value> {
-    Json(serde_json::json!({"conformsTo": [
-        "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/core",
-        "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/oas30",
-        "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/geojson"]}))
+    Json(serde_json::json!({"conformsTo": ogc_features::CONFORMANCE}))
 }
 async fn ogc_collections(State(app): State<Arc<App>>) -> Json<Value> {
     Json(serde_json::json!({"collections": app.ogc.iter().map(ogc_collection_json).collect::<Vec<_>>(),
@@ -2162,6 +2146,38 @@ fn malloc_trim() {
 #[cfg(not(target_os = "linux"))]
 fn malloc_trim() {}
 
+// ---- Batch A flagship parity: local AI gate + evidence labelling ----
+// Start/stop toggles only this service's AI gate (shared Ollama untouched).
+// Load/temperature: >=90C defers, >=85C downshifts (see ai_status.rs);
+// unreadable load/temperature is cannot_judge, never "idle/safe".
+mod ai_status;
+static AI_GATE: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(true);
+async fn ai_status_h() -> axum::Json<serde_json::Value> {
+    axum::Json(ai_status::status_json(
+        AI_GATE.load(std::sync::atomic::Ordering::Relaxed)))
+}
+async fn ai_start_h() -> axum::Json<serde_json::Value> {
+    AI_GATE.store(true, std::sync::atomic::Ordering::Relaxed);
+    ai_status_h().await
+}
+async fn ai_stop_h() -> axum::Json<serde_json::Value> {
+    AI_GATE.store(false, std::sync::atomic::Ordering::Relaxed);
+    ai_status_h().await
+}
+async fn evidence_h() -> axum::Json<serde_json::Value> {
+    axum::Json(serde_json::json!({
+        "schema": "tw-evidence-label/1",
+        "evidence_classes": ["observed","satellite","model","registry",
+                             "statistics","cannot_judge"],
+        "pmtiles": "cannot_judge",
+        "pmtiles_note_zh": "本套尚未整合 PMTiles 單檔圖磚，明示 cannot_judge，不假造；既有圖層/格式維持原狀",
+        "pmtiles_note_en": "PMTiles single-file tiles are not integrated in this package yet: declared cannot_judge, never fabricated; existing layers/formats unchanged",
+        "cannot_judge_note": "cannot_judge 不代表安全/良好；缺資料不臆測",
+        "creator": "HHHuang", "license": "MIT"
+    }))
+}
+
 #[tokio::main(flavor = "multi_thread", worker_threads = 2)]
 async fn main() {
     let app = Arc::new(load_app());
@@ -2197,7 +2213,7 @@ async fn main() {
         });
     }
     let port: u16 = std::env::var("PORT").ok().and_then(|s| s.parse().ok()).unwrap_or(8888);
-    let router = Router::new()
+    let router = Router::new().route("/api/ai/status", axum::routing::get(ai_status_h)).route("/api/ai/start", axum::routing::post(ai_start_h)).route("/api/ai/stop", axum::routing::post(ai_stop_h)).route("/api/evidence", axum::routing::get(evidence_h))
         .route("/", get(index))
         .route("/health", get(health))
         .route("/households/point", post(households_point))
@@ -2232,8 +2248,8 @@ async fn main() {
         .route("/wfs", get(wfs))
         .route("/wms", get(wms))
         .with_state(app);
-    let addr = std::env::var("BIND_ADDR").unwrap_or_else(|_| format!("127.0.0.1:{port}"));
-    let listener = match tokio::net::TcpListener::bind(&addr).await {
+    let addr = service_core::resolve_bind(std::env::var("BIND_ADDR").ok().as_deref(), None, port);
+    let listener = match service_core::runtime::make_listener(&addr).await {
         Ok(v) => v,
         Err(e) => { eprintln!("error: cannot bind {addr}: {e} (address already in use or invalid; set PORT or BIND_ADDR to a free address)"); std::process::exit(1); }
     };
