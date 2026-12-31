@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Telegram query/push example for taoyuan-impact (Taoyuan disaster impact).
+"""Telegram query/push example for taoyuan-impact (Taiwan disaster impact).
 
 Standard library only. The bot token is read from the environment and is
 never stored in this repository. Only chat IDs listed in
@@ -23,7 +23,7 @@ STATE_PATH = Path(os.environ.get("TELEGRAM_STATE_PATH", "telegram_subscriptions.
 PUSH_INTERVAL_SECS = int(os.environ.get("TELEGRAM_PUSH_INTERVAL_SECS", "1800"))
 MAX_MESSAGE = 3900
 
-HELP = """桃園災害影響評估 / Taoyuan disaster impact
+HELP = """台灣災害影響評估 / Taiwan disaster impact
 /health - 平台狀態
 /alerts - NCDR 降雨／颱風示警（桃園）
 /rain [門檻mm] - 未來1小時降雨影響（預設 20mm，需平台設 CWA 授權碼）
@@ -43,7 +43,7 @@ PUSH_HEADING = "🔔 新示警"
 
 def format_health(data: dict[str, Any]) -> str:
     return (
-        "📊 桃園災害影響評估\n"
+        "📊 台灣災害影響評估\n"
         f"狀態：{data.get('status', '?')}｜門牌點：{data.get('address_points', '?')}｜村里：{data.get('villages', '?')}\n"
         f"避難所：{data.get('shelters', '?')}｜水災避難據點：{data.get('flood_shelters', '?')}｜救災資源：{data.get('resources', '?')}"
     )

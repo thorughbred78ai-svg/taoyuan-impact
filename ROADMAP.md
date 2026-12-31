@@ -1,4 +1,4 @@
-# Roadmap — Taoyuan Impact — Who is affected when water rises?
+# Roadmap — Taiwan Disaster Impact — Who is affected when water rises?
 
 - [ ] Adopt shared crates where duplicated logic remains
 - [ ] RustSec scan + fix PR on every revision

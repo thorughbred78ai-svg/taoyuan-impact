@@ -1,4 +1,4 @@
-# Taoyuan Impact — Who is affected when water rises?
+# Taiwan Disaster Impact — Who is affected when water rises?
 
 > **Pain point:** Responders need affected addresses and population, not just rainfall. This map-based tool combines address points, village population, shelters and CWA rain forecasts.
 
@@ -14,7 +14,7 @@
 
 <a id="zh-tw"></a>
 
-# 桃園災害影響評估（taoyuan-impact）
+# 台灣災害影響評估（taoyuan-impact）
 
 [繁體中文](#繁體中文) | [English](#english)
 
@@ -24,7 +24,7 @@
 [![Release](https://img.shields.io/github/v/release/thorughbred78ai-svg/taoyuan-impact)](https://github.com/thorughbred78ai-svg/taoyuan-impact/releases)
 [![Rust](https://img.shields.io/badge/Rust-axum-orange?logo=rust)](https://www.rust-lang.org/)
 
-![桃園災害影響評估主畫面 / Screenshot](docs/screenshot.png)
+![台灣災害影響評估主畫面 / Screenshot](docs/screenshot.png)
 
 **快速啟動 / Quick start**（Linux x86_64 預編譯版 / prebuilt binary）：
 
@@ -323,13 +323,13 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
 
 ## English
 
-# Taoyuan Disaster Impact Assessment (taoyuan-impact)
+# Taiwan Disaster Impact Assessment (taoyuan-impact)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/thorughbred78ai-svg/taoyuan-impact)](https://github.com/thorughbred78ai-svg/taoyuan-impact/releases)
 [![Rust](https://img.shields.io/badge/Rust-axum-orange?logo=rust)](https://www.rust-lang.org/)
 
-![Taoyuan Disaster Impact Assessment screenshot](docs/screenshot.png)
+![Taiwan Disaster Impact Assessment screenshot](docs/screenshot.png)
 
 **Quick start** (Linux x86_64 prebuilt binary):
 

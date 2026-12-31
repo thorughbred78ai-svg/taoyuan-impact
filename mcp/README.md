@@ -1,6 +1,6 @@
 # MCP 調用說明 / MCP Invocation — taoyuan-impact
 
-桃園災害影響評估 / Taoyuan Disaster Impact Assessment · Creator: HHHuang · MIT
+台灣災害影響評估 / Taiwan Disaster Impact Assessment · Creator: HHHuang · MIT
 
 ## 現況（誠實標示）/ Current state
 

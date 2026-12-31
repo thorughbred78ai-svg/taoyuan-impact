@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Project: Taoyuan Impact — Who is affected when water rises? (`taoyuan-impact`), public MIT, creator HHHuang.
+Project: Taiwan Disaster Impact — Who is affected when water rises? (`taoyuan-impact`), public MIT, creator HHHuang.
 
 ## For AI agents
 - Read README.md, ARCHITECTURE.md, SKILL.md (if present) before changing code.

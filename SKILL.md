@@ -3,9 +3,9 @@ name: taoyuan-impact
 description: "Taoyuan City disaster impact estimation: address-point and population counts inside a drawn polygon/circle, next-hour rainfall impact, shelters/resources/conservation-plan layers, NCDR/CWA alerts, radar, IoW water levels and alert judgement. 使用者問桃園某範圍（多邊形/圓）受影響門牌數/估計人口、未來1小時降雨影響、避難所/救災資源/保全計畫查詢、疏散避難圖、水位警戒判讀或桃園即時警戒圖層時。Use for Taoyuan impact estimation and disaster-preparedness layers."
 ---
 
-# 桃園災害影響評估（taoyuan-impact）
+# 台灣災害影響評估（taoyuan-impact）
 
-**Taoyuan Disaster Impact Assessment** · Creator: HHHuang · License: MIT · Repo: https://github.com/thorughbred78ai-svg/taoyuan-impact
+**Taiwan Disaster Impact Assessment** · Creator: HHHuang · License: MIT · Repo: https://github.com/thorughbred78ai-svg/taoyuan-impact
 
 ## 用途與觸發時機 / Purpose & when to use
 
@@ -99,5 +99,5 @@ curl 'http://127.0.0.1:8888/ogc/collections/shelters/items?bbox=121.29,24.98,121
 
 ## 雙語摘要 / Bilingual summary
 
-- 繁體中文：桃園災害影響評估，本機 Rust axum 服務（`http://127.0.0.1:8888`），端點與限制如上表；先健康檢查、再呼叫、結果附限制說明。
-- English: Taoyuan Disaster Impact Assessment, a local Rust axum service at `http://127.0.0.1:8888`. Health-check first, call the endpoints above, and report results together with the stated limitations.
+- 繁體中文：台灣災害影響評估，本機 Rust axum 服務（`http://127.0.0.1:8888`），端點與限制如上表；先健康檢查、再呼叫、結果附限制說明。
+- English: Taiwan Disaster Impact Assessment, a local Rust axum service at `http://127.0.0.1:8888`. Health-check first, call the endpoints above, and report results together with the stated limitations.

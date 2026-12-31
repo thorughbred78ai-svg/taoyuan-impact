@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for contributing to Taoyuan Impact — Who is affected when water rises? (MIT, HHHuang).
+Thanks for contributing to Taiwan Disaster Impact — Who is affected when water rises? (MIT, HHHuang).
 
 - Read AGENTS.md and ARCHITECTURE.md first.
 - Bilingual zh-TW/English for user-facing text.

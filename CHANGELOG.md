@@ -4,6 +4,7 @@ All notable changes to taoyuan-impact are documented here.
 Format: Keep a Changelog; versioning: SemVer.
 
 ## [Unreleased]
+- Renamed project display name to 台灣災害影響評估 / Taiwan Disaster Impact Assessment (page title/header, README, SKILL/API docs, Pages entrance); repo slug taoyuan-impact unchanged, data coverage unchanged. 2026-12-31.
 - hh-spec-v2 unified-spec migration (docs/CI/checker; no behaviour change).
 
 ## Unreleased

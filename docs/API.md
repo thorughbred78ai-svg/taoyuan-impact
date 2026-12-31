@@ -1,6 +1,6 @@
 # API 說明 / API Reference — taoyuan-impact
 
-桃園災害影響評估 / Taoyuan Disaster Impact Assessment · Creator: HHHuang · MIT
+台灣災害影響評估 / Taiwan Disaster Impact Assessment · Creator: HHHuang · MIT
 
 Base URL: `http://127.0.0.1:8888`（僅綁 127.0.0.1、無登入、無需 Authorization header；個別端點的金鑰需求見下表與限制）
 

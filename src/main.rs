@@ -1,4 +1,4 @@
-// 桃園災害影響評估 Rust 服務：axum API + 靜態 MapLibre GL JS 頁，取代 Docker 三容器。
+// 台灣災害影響評估 Rust 服務：axum API + 靜態 MapLibre GL JS 頁，取代 Docker 三容器。
 // 門牌點/村里多邊形啟動時載入記憶體；人口 overlap 語意與舊 PostGIS 版相同：
 // 村里與查詢範圍交集面積比 >= overlap_ratio 時，整里人口計入。
 // 交集面積：查詢多邊形耳切三角化後，以凸三角形逐一 Sutherland–Hodgman 裁剪村里環，面積加總（精確，非柵格近似）。
@@ -1711,7 +1711,7 @@ fn find_collection<'a>(app: &'a App, id: &str) -> Option<&'a OgcCollection> {
 struct OgcQ { limit: Option<usize>, offset: Option<usize>, bbox: Option<String>, q: Option<String> }
 async fn ogc_landing(State(app): State<Arc<App>>) -> Json<Value> {
     let total: usize = app.ogc.iter().map(|c| c.features.len()).sum();
-    Json(serde_json::json!({"title": "Taoyuan Impact OGC API - Features",
+    Json(serde_json::json!({"title": "Taiwan Disaster Impact OGC API - Features",
         "description": format!("{} static Taoyuan disaster-preparedness collections ({} features): villages/shelters/flood-shelters/resources/conservation layers. Unlocated items keep null geometry; an empty result means cannot judge (無法判讀), never safe.", app.ogc.len(), total),
         "links": [
             {"href": "/ogc", "rel": "self", "type": "application/json"},
@@ -1840,7 +1840,7 @@ async fn wfs(State(app): State<Arc<App>>, Query(raw): Query<HashMap<String, Stri
                 format!("<FeatureType><Name>impact:{}</Name><Title>{} / {}</Title><DefaultCRS>urn:ogc:def:crs:OGC:1.3:CRS84</DefaultCRS><WGS84BoundingBox><LowerCorner>{} {}</LowerCorner><UpperCorner>{} {}</UpperCorner></WGS84BoundingBox></FeatureType>",
                     c.id, xml_escape(c.title_en), xml_escape(c.title_zh), b[0], b[1], b[2], b[3])
             }).collect();
-            xml_response(format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?><WFS_Capabilities xmlns=\"http://www.opengis.net/wfs/2.0\" xmlns:ows=\"http://www.opengis.net/ows/1.1\" xmlns:impact=\"https://github.com/thorughbred78ai-svg/taoyuan-impact\" version=\"2.0.0\"><ows:ServiceIdentification><ows:Title>Taoyuan Impact WFS</ows:Title><ows:Abstract>Nine static Taoyuan disaster-preparedness collections. Unlocated items keep null geometry; an empty result means cannot judge, never safe. GetFeature requires typeNames (max 9 layers).</ows:Abstract></ows:ServiceIdentification><ows:OperationsMetadata><ows:Operation name=\"GetCapabilities\"/><ows:Operation name=\"DescribeFeatureType\"/><ows:Operation name=\"GetFeature\"/></ows:OperationsMetadata><FeatureTypeList>{types}</FeatureTypeList></WFS_Capabilities>"))
+            xml_response(format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?><WFS_Capabilities xmlns=\"http://www.opengis.net/wfs/2.0\" xmlns:ows=\"http://www.opengis.net/ows/1.1\" xmlns:impact=\"https://github.com/thorughbred78ai-svg/taoyuan-impact\" version=\"2.0.0\"><ows:ServiceIdentification><ows:Title>Taiwan Disaster Impact WFS</ows:Title><ows:Abstract>Nine static Taoyuan disaster-preparedness collections. Unlocated items keep null geometry; an empty result means cannot judge, never safe. GetFeature requires typeNames (max 9 layers).</ows:Abstract></ows:ServiceIdentification><ows:OperationsMetadata><ows:Operation name=\"GetCapabilities\"/><ows:Operation name=\"DescribeFeatureType\"/><ows:Operation name=\"GetFeature\"/></ows:OperationsMetadata><FeatureTypeList>{types}</FeatureTypeList></WFS_Capabilities>"))
         }
         "describefeaturetype" => xml_response(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?><xsd:schema xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:impact=\"https://github.com/thorughbred78ai-svg/taoyuan-impact\" targetNamespace=\"https://github.com/thorughbred78ai-svg/taoyuan-impact\" elementFormDefault=\"qualified\"><xsd:element name=\"feature\" type=\"impact:FeatureType\"/><xsd:complexType name=\"FeatureType\"><xsd:sequence><xsd:element name=\"geometry\" type=\"gml:GeometryPropertyType\" minOccurs=\"0\"/><xsd:element name=\"geometry_json\" type=\"xsd:string\" minOccurs=\"0\"/><xsd:element name=\"collection\" type=\"xsd:string\"/><xsd:any minOccurs=\"0\" maxOccurs=\"unbounded\" processContents=\"lax\"/></xsd:sequence></xsd:complexType></xsd:schema>".into()),
@@ -1966,7 +1966,7 @@ async fn wms(State(app): State<Arc<App>>, Query(raw): Query<HashMap<String, Stri
                 format!("<Layer queryable=\"1\"><Name>{}</Name><Title>{} / {}</Title><CRS>EPSG:4326</CRS><CRS>CRS:84</CRS><EX_GeographicBoundingBox><westBoundLongitude>{}</westBoundLongitude><eastBoundLongitude>{}</eastBoundLongitude><southBoundLatitude>{}</southBoundLatitude><northBoundLatitude>{}</northBoundLatitude></EX_GeographicBoundingBox></Layer>",
                     c.id, xml_escape(c.title_en), xml_escape(c.title_zh), b[0], b[2], b[1], b[3])
             }).collect();
-            xml_response(format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?><WMS_Capabilities xmlns=\"http://www.opengis.net/wms\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" version=\"1.3.0\"><Service><Name>WMS</Name><Title>Taoyuan Impact WMS</Title><Abstract>Nine static Taoyuan disaster-preparedness layers; GetMap SVG renders points/polygons, BMP renders points only. Unlocated items are not rendered; an empty map never means safe. layers is required (max 9).</Abstract></Service><Capability><Request><GetCapabilities><Format>text/xml</Format></GetCapabilities><GetMap><Format>image/svg+xml</Format><Format>image/bmp</Format></GetMap><GetFeatureInfo><Format>application/json</Format></GetFeatureInfo></Request><Exception><Format>XML</Format></Exception><Layer><Title>Taoyuan Impact</Title><CRS>EPSG:4326</CRS><CRS>CRS:84</CRS>{ls}</Layer></Capability></WMS_Capabilities>"))
+            xml_response(format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?><WMS_Capabilities xmlns=\"http://www.opengis.net/wms\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" version=\"1.3.0\"><Service><Name>WMS</Name><Title>Taiwan Disaster Impact WMS</Title><Abstract>Nine static Taoyuan disaster-preparedness layers; GetMap SVG renders points/polygons, BMP renders points only. Unlocated items are not rendered; an empty map never means safe. layers is required (max 9).</Abstract></Service><Capability><Request><GetCapabilities><Format>text/xml</Format></GetCapabilities><GetMap><Format>image/svg+xml</Format><Format>image/bmp</Format></GetMap><GetFeatureInfo><Format>application/json</Format></GetFeatureInfo></Request><Exception><Format>XML</Format></Exception><Layer><Title>Taiwan Disaster Impact</Title><CRS>EPSG:4326</CRS><CRS>CRS:84</CRS>{ls}</Layer></Capability></WMS_Capabilities>"))
         }
         "getmap" | "getfeatureinfo" => {
             let is_info = q.get("request").map(|s| s.to_lowercase()).as_deref() == Some("getfeatureinfo");
@@ -2059,7 +2059,7 @@ async fn wms(State(app): State<Arc<App>>, Query(raw): Query<HashMap<String, Stri
                 let shapes: String = rows.iter().take(10000)
                     .map(|(li, _, _, f)| svg_feature(f, bb, width, height, WMS_COLORS[li % WMS_COLORS.len()])).collect();
                 ([(header::CONTENT_TYPE, "image/svg+xml; charset=utf-8")],
-                 format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?><!-- Taoyuan Impact WMS: {total} features in bbox, rendered up to 10000; unlocated items are not rendered, not faked. Empty never means safe / cannot judge. --><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width}\" height=\"{height}\" viewBox=\"0 0 {width} {height}\"><rect width=\"100%\" height=\"100%\" fill=\"#f0f9ff\"/>{shapes}</svg>")).into_response()
+                 format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?><!-- Taiwan Disaster Impact WMS: {total} features in bbox, rendered up to 10000; unlocated items are not rendered, not faked. Empty never means safe / cannot judge. --><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width}\" height=\"{height}\" viewBox=\"0 0 {width} {height}\"><rect width=\"100%\" height=\"100%\" fill=\"#f0f9ff\"/>{shapes}</svg>")).into_response()
             } else {
                 ows_exception(StatusCode::BAD_REQUEST, "unsupported format; use image/svg+xml or image/bmp")
             }
