@@ -8,6 +8,24 @@
 
 ![screenshot](docs/screenshot.png)
 
+## Architecture
+
+![Taiwan Disaster Impact architecture: 1.11 million address points, village population, CWA next-hour rain forecasts and shelter/resource layers feed a Rust spatial engine computing affected addresses and estimated population, shown on a bilingual MapLibre map and via OGC/WFS/WMS interfaces.](docs/architecture.png)
+
+<details>
+<summary>Architecture diagram source (Mermaid)</summary>
+
+```mermaid
+flowchart LR
+  DATA[Address points + village population] --> ENGINE[Rust spatial engine]
+  RAIN[CWA next-hour rain forecast] --> ENGINE
+  ENGINE --> MAP[MapLibre map: affected addresses/population]
+  ENGINE --> OGC[OGC Features / WFS / WMS]
+```
+
+</details>
+
+
 **Ecosystem:** [Taiwan GIS AI](https://github.com/thorughbred78ai-svg/taiwan-gis-ai) · [Gov Data MCP](https://github.com/thorughbred78ai-svg/taiwan-gov-data-mcp) · [Showcase](https://thorughbred78ai-svg.github.io/)
 
 ---
