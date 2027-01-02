@@ -64,7 +64,7 @@ flowchart LR
 
 ## 繁體中文
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/thorughbred78ai-svg/taoyuan-impact)](https://github.com/thorughbred78ai-svg/taoyuan-impact/releases)
 [![Rust](https://img.shields.io/badge/Rust-axum-orange?logo=rust)](https://www.rust-lang.org/)
 
@@ -369,7 +369,7 @@ CWA_AUTH_CODE=<你的授權碼> ./target/release/taoyuan-impact
 
 # Taiwan Disaster Impact Assessment (taoyuan-impact)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/thorughbred78ai-svg/taoyuan-impact)](https://github.com/thorughbred78ai-svg/taoyuan-impact/releases)
 [![Rust](https://img.shields.io/badge/Rust-axum-orange?logo=rust)](https://www.rust-lang.org/)
 
@@ -384,7 +384,7 @@ curl -L https://github.com/thorughbred78ai-svg/taoyuan-impact/releases/download/
 
 Or build from source: `cargo run --release`
 
-Creator: **HHHuang** | License: MIT
+Creator: **HHHuang** | License: MIT OR Apache-2.0
 
 The header has no agency logo image, only a text title.
 
@@ -590,3 +590,6 @@ By default the server binds `127.0.0.1` on its default port. Set `PORT` to chang
   Offline: local service starts offline; CDN/tiles/upstream data need connectivity.
 - 截圖：docs/screenshot.png 存在，但為改版前擷取、本批未重拍，日夜主題外觀以實機為準（缺口如實）。
 - 授權/作者：MIT · HHHuang。無密鑰、無個資；金鑰一律由使用者本機填入。
+
+
+Dual-licensed under MIT OR Apache-2.0; see `LICENSE` and `LICENSE-APACHE`. 本專案採 MIT OR Apache-2.0 雙授權。
