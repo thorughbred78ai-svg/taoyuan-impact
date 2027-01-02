@@ -313,10 +313,15 @@ fn load_app() -> App {
     let data_dir = std::env::var("DATA_DIR").unwrap_or_else(|_| format!("{home}/projects/taoyuan-impact/data"));
     // 門牌 CSV：最後兩欄 橫座標,縱座標（串流逐行讀，避免 91MB 全文常駐/峰值）
     use std::io::BufRead;
-    let csv_file = std::fs::File::open(format!("{data_dir}/taoyuan_address_11511.csv")).expect("address csv");
+    // Missing address CSV (e.g. Docker image without the 91MB data volume):
+    // degrade to zero address points instead of crashing. Impact counts are
+    // then cannot_judge, never "zero households affected".
+    let csv_lines: Vec<String> = match std::fs::File::open(format!("{data_dir}/taoyuan_address_11511.csv")) {
+        Ok(f) => std::io::BufReader::new(f).lines().map_while(Result::ok).collect(),
+        Err(e) => { eprintln!("warning: address csv unavailable ({e}); address points cannot_judge"); Vec::new() }
+    };
     let mut points: Vec<SPt> = Vec::with_capacity(1_200_000);
-    for line in std::io::BufReader::new(csv_file).lines().skip(1) {
-        let Ok(line) = line else { continue };
+    for line in csv_lines.iter().skip(1) {
         let mut it = line.rsplitn(3, ',');
         let (Some(ys), Some(xs)) = (it.next(), it.next()) else { continue };
         if let (Ok(x), Ok(y)) = (xs.trim().parse::<f64>(), ys.trim().parse::<f64>()) {
@@ -344,8 +349,10 @@ fn load_app() -> App {
     }
     #[derive(Deserialize)]
     struct PopGeom { coordinates: Vec<Vec<Pt>> }
-    let pop_file = std::fs::File::open(format!("{data_dir}/taoyuan_population_village_11511.geojson")).expect("pop geojson");
-    let gj: PopFC = serde_json::from_reader(std::io::BufReader::new(pop_file)).expect("geojson parse");
+    let gj: PopFC = std::fs::File::open(format!("{data_dir}/taoyuan_population_village_11511.geojson"))
+        .ok()
+        .and_then(|f| serde_json::from_reader(std::io::BufReader::new(f)).ok())
+        .unwrap_or_else(|| { eprintln!("warning: population geojson unavailable; villages cannot_judge"); PopFC { features: Vec::new() } });
     let mut villages = Vec::new();
     for f in gj.features {
         if let Some(ring) = f.geometry.coordinates.into_iter().next() {

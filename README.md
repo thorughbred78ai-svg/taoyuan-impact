@@ -1,5 +1,21 @@
 # Taiwan Disaster Impact — Who is affected when water rises?
 
+![Demo](docs/demo.gif)
+
+## Docker (one command)
+
+```bash
+docker run --rm -p 127.0.0.1:8888:8888 ghcr.io/thorughbred78ai-svg/taoyuan-impact:latest
+# then open http://127.0.0.1:8888/
+```
+
+Or build locally: `docker compose up --build`. The container binds
+`0.0.0.0:8888` internally; the example publishes on loopback only.
+This service has no login by default — do not expose it to the public
+internet without a reverse proxy / access control. Docker 一鍵啟動如上；
+預設僅綁本機，對外暴露前請加存取控制。
+
+
 > **Pain point:** Responders need affected addresses and population, not just rainfall. This map-based tool combines address points, village population, shelters and CWA rain forecasts.
 
 [English](#english) | [繁體中文](#zh-tw)

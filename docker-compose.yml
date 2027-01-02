@@ -1,0 +1,15 @@
+services:
+  taoyuan-impact:
+    build: .
+    image: ghcr.io/thorughbred78ai-svg/taoyuan-impact:latest
+    ports:
+      # Loopback only by default; change to "8888:8888" to expose on LAN
+      # (no login by default - add access control before public exposure).
+      - "127.0.0.1:8888:8888"
+    environment:
+      BIND_ADDR: "0.0.0.0:8888"
+      IDLE_TIMEOUT_SECS: "0"
+    volumes:
+      # Address/population data (not in the image); without it counts are cannot_judge.
+      - ./data:/data:ro
+    restart: unless-stopped
