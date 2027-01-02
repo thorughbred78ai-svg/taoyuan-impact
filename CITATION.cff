@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Taiwan Disaster Impact (taoyuan-impact)"
+authors:
+  - name: "HHHuang"
+license: MIT
+repository-code: "https://github.com/thorughbred78ai-svg/taoyuan-impact"
+abstract: "Map-based disaster impact estimation for Taiwan: 1.11 million address points, village population, shelters/resources and CWA rain forecasts to estimate affected addresses and population, with OGC/WFS/WMS interfaces."
+keywords:
+  - "taiwan"
+  - "disaster"
+  - "flood"
+  - "gis"
+  - "rust"
+  - "open-data"

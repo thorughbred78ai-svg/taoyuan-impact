@@ -1,0 +1,25 @@
+{
+  "@context": "https://w3id.org/codemeta/3.0",
+  "@type": "SoftwareSourceCode",
+  "name": "Taiwan Disaster Impact (taoyuan-impact)",
+  "description": "Map-based disaster impact estimation for Taiwan: 1.11 million address points, village population, shelters/resources and CWA rain forecasts to estimate affected addresses and population, with OGC/WFS/WMS interfaces.",
+  "author": {
+    "@type": "Person",
+    "name": "HHHuang"
+  },
+  "license": "https://spdx.org/licenses/MIT",
+  "codeRepository": "https://github.com/thorughbred78ai-svg/taoyuan-impact",
+  "keywords": [
+    "taiwan",
+    "disaster",
+    "flood",
+    "gis",
+    "rust",
+    "open-data"
+  ],
+  "programmingLanguage": "Rust",
+  "runtimePlatform": "Linux",
+  "isAccessibleForFree": true,
+  "url": "https://github.com/thorughbred78ai-svg/taoyuan-impact",
+  "readme": "https://github.com/thorughbred78ai-svg/taoyuan-impact/blob/main/README.md"
+}

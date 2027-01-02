@@ -1,0 +1,39 @@
+# Taiwan Disaster Impact (taoyuan-impact) — llms-full.txt
+
+Map-based disaster impact estimation for Taiwan: 1.11 million address points, village population, shelters/resources and CWA rain forecasts to estimate affected addresses and population, with OGC/WFS/WMS interfaces.
+
+Source note: compiled from README.md and docs/ in this repository; follow links for full text. Creator: HHHuang. License: MIT.
+
+## Install / run
+
+    git clone https://github.com/thorughbred78ai-svg/taoyuan-impact && cd taoyuan-impact
+    cargo run --release  # http://127.0.0.1:8888
+
+## Architecture
+
+- Diagram: https://github.com/thorughbred78ai-svg/taoyuan-impact/blob/main/docs/architecture.png
+- README: https://github.com/thorughbred78ai-svg/taoyuan-impact/blob/main/README.md
+
+## Use cases / When to use
+
+- Estimate affected addresses and population when heavy rain or flooding is forecast.
+- Plan shelter and resource coverage against address-point density.
+- Query impact layers through OGC/WFS/WMS interfaces.
+
+Not for: Preparedness estimation only, not an official warning or evacuation order; address points include commercial addresses and population is village-level, and cannot-judge areas are not safe.
+
+## Documentation index
+
+- docs/API.md: https://github.com/thorughbred78ai-svg/taoyuan-impact/blob/main/docs/API.md
+- docs/AUDIT.md: https://github.com/thorughbred78ai-svg/taoyuan-impact/blob/main/docs/AUDIT.md
+- docs/BUILD.md: https://github.com/thorughbred78ai-svg/taoyuan-impact/blob/main/docs/BUILD.md
+- docs/FLAGSHIP-PARITY.md: https://github.com/thorughbred78ai-svg/taoyuan-impact/blob/main/docs/FLAGSHIP-PARITY.md
+- docs/PERSONAL-DATA-PROTECTION.md: https://github.com/thorughbred78ai-svg/taoyuan-impact/blob/main/docs/PERSONAL-DATA-PROTECTION.md
+- docs/PRIVACY.md: https://github.com/thorughbred78ai-svg/taoyuan-impact/blob/main/docs/PRIVACY.md
+- docs/SIGNING.md: https://github.com/thorughbred78ai-svg/taoyuan-impact/blob/main/docs/SIGNING.md
+- docs/SPEC-COMPLIANCE.md: https://github.com/thorughbred78ai-svg/taoyuan-impact/blob/main/docs/SPEC-COMPLIANCE.md
+
+## Limits
+
+Preparedness estimation only, not an official warning or evacuation order; address points include commercial addresses and population is village-level, and cannot-judge areas are not safe.
+Missing or unavailable data is reported as cannot_judge — never as safe, good, or zero. AI output requires professional judgement.

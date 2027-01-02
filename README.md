@@ -8,6 +8,14 @@
 
 ![screenshot](docs/screenshot.png)
 
+## Use cases / When to use
+
+- Estimate affected addresses and population when heavy rain or flooding is forecast.
+- Plan shelter and resource coverage against address-point density.
+- Query impact layers through OGC/WFS/WMS interfaces.
+
+Not for: Preparedness estimation only, not an official warning or evacuation order; address points include commercial addresses and population is village-level, and cannot-judge areas are not safe.
+
 ## Architecture
 
 ![Taiwan Disaster Impact architecture: 1.11 million address points, village population, CWA next-hour rain forecasts and shelter/resource layers feed a Rust spatial engine computing affected addresses and estimated population, shown on a bilingual MapLibre map and via OGC/WFS/WMS interfaces.](docs/architecture.png)
